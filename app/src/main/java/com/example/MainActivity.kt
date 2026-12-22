@@ -157,7 +157,7 @@ private fun TabBar(current: Tab, modifier: Modifier, onPick: (Tab) -> Unit) {
                 Modifier
                     .weight(1f)
                     .clickable(remember { MutableInteractionSource() }, indication = null) {
-                        haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                        haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                         onPick(t)
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
