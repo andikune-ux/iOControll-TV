@@ -4,7 +4,6 @@ data class DiscoveredTv(
     val deviceId: String,
     val name: String,
     val ip: String,
-    /** TLS connection port. Never use the pairing port as the ADB connection port. */
     val port: Int = 0,
     val brand: String = "UNKNOWN",
     val protocol: String = "UNKNOWN",
@@ -17,7 +16,9 @@ data class DiscoveredTv(
 ) {
     val displayName: String get() = name.ifBlank { ip }
     val stableKey: String get() = if (macAddress.isNotBlank()) "mac:$macAddress" else "id:$brand:${name.lowercase().trim()}"
-    val isConnectable: Boolean get() = ip.isNotBlank() && !ip.contains(":") && tlsPort in 1..65535
+    /** Devices are listed when either pairing or an established TLS endpoint is discoverable. */
+    val isConnectable: Boolean get() = ip.isNotBlank() && !ip.contains(":") &&
+        (pairingPort in 1..65535 || tlsPort in 1..65535)
 }
 
 data class DiscoveryState(
