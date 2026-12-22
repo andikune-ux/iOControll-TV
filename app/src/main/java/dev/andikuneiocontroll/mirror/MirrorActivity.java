@@ -752,7 +752,7 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
                         : (isKeyFrame ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0);
                 long ptsUs = isConfig ? 0L : (ptsAndFlags & PACKET_PTS_MASK);
 
-                feedCodec(codec, packetBuf, 0, packetSize, ptsUs, flags);
+                feedCodec(codec, packetBuf, 0, packetSize, ptsUs, flags, info);
                 drainCodec(codec, info);
                 if (!isConfig) {
                     decodedAnyFrame = true;
@@ -840,7 +840,7 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
                             int nalType = getNalType(streamBuf, 0, streamLen);
                             if (nalType == 1 || nalType == 5) {
                                 int flags = (nalType == 5) ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0;
-                                feedCodec(codec, streamBuf, 0, streamLen, System.nanoTime() / 1000L, flags);
+                                feedCodec(codec, streamBuf, 0, streamLen, System.nanoTime() / 1000L, flags, info);
                                 drainCodec(codec, info);
                                 decodedAnyFrame = true;
                                 streamLen = 0;
@@ -855,7 +855,7 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
                             ? MediaCodec.BUFFER_FLAG_CODEC_CONFIG
                             : (nalType == 5 ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0);
                     long ptsUs = (nalType == 7 || nalType == 8) ? 0L : (System.nanoTime() / 1000L);
-                    feedCodec(codec, streamBuf, nalStart, frameSize, ptsUs, flags);
+                    feedCodec(codec, streamBuf, nalStart, frameSize, ptsUs, flags, info);
                     drainCodec(codec, info);
                     if (nalType == 1 || nalType == 5) {
                         decodedAnyFrame = true;
@@ -947,13 +947,14 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         return 0;
     }
 
-    private static void feedCodec(MediaCodec codec, byte[] data, int offset, int size, long ptsUs, int flags) {
-        // Never discard a video packet just because the decoder is briefly busy. Dropping
-        // compressed H.264 packets breaks reference frames and appears as frozen/jumpy video.
+    private static void feedCodec(MediaCodec codec, byte[] data, int offset, int size, long ptsUs, int flags, MediaCodec.BufferInfo info) {
+        // Never discard a video packet just because the decoder is briefly busy. Drain output
+        // while waiting for input; otherwise a full output queue can stall the decoder pipeline.
         int inIndex = -1;
         long deadline = System.nanoTime() + 1_000_000_000L;
         while (inIndex < 0 && System.nanoTime() < deadline) {
             inIndex = codec.dequeueInputBuffer(10_000);
+            if (inIndex < 0) drainCodec(codec, info);
         }
         if (inIndex < 0) return;
         ByteBuffer buf = codec.getInputBuffer(inIndex);
