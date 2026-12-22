@@ -98,6 +98,14 @@ configurations.all {
     exclude(group = "org.bouncycastle", module = "bcprov-jdk15to18")
 }
 
+// Conscrypt Android harus tetap masuk APK, tetapi native JNI Android tidak tersedia
+// pada JVM host Robolectric. Keluarkan hanya dari runtime unit test JVM.
+configurations.configureEach {
+    if (name.endsWith("UnitTestRuntimeClasspath")) {
+        exclude(group = "org.conscrypt", module = "conscrypt-android")
+    }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
