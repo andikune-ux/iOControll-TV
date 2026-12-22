@@ -70,7 +70,12 @@ class RemoteServerService : Service() {
 
     private fun stopServer() {
         _serverState.value = ServerState(isRunning = false)
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
         stopSelf()
     }
 
