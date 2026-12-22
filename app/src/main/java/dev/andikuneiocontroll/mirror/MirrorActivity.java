@@ -208,7 +208,11 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         modeBtn = createSidebarTopBtn("⚡ 720p Live", this::cycleMode);
         topControls.addView(modeBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView rotateBtn = createSidebarTopBtn("↻", this::toggleOrientation);\n        LinearLayout.LayoutParams rotateLp = new LinearLayout.LayoutParams(dp(36), dp(36));\n        rotateLp.setMargins(dp(6), 0, 0, 0);\n        topControls.addView(rotateBtn, rotateLp);\n\n        TextView shotBtn = createSidebarTopBtn("📸", this::captureAndSaveShot);
+        TextView rotateBtn = createSidebarTopBtn("↻", this::toggleOrientation);
+        LinearLayout.LayoutParams rotateLp = new LinearLayout.LayoutParams(dp(36), dp(36));
+        rotateLp.setMargins(dp(6), 0, 0, 0);
+        topControls.addView(rotateBtn, rotateLp);\n
+        TextView shotBtn = createSidebarTopBtn("📸", this::captureAndSaveShot);
         LinearLayout.LayoutParams shotLp = new LinearLayout.LayoutParams(dp(42), dp(36));
         shotLp.setMargins(dp(6), 0, dp(6), 0);
         topControls.addView(shotBtn, shotLp);
