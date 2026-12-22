@@ -136,7 +136,7 @@ class HapticIndication(private val inner: IndicationNodeFactory) : IndicationNod
                 // Undispatched so the first press isn't missed: interactions don't replay.
                 coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
                     interactionSource.interactions.collect {
-                        if (it is PressInteraction.Press) currentValueOf(LocalHapticFeedback).performHapticFeedback(HapticFeedbackType.VirtualKey)
+                        if (it is PressInteraction.Press) currentValueOf(LocalHapticFeedback).performHapticFeedback(HapticFeedbackType.KeyboardTap)
                     }
                 }
             }
