@@ -143,9 +143,9 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
                 int totalH = MeasureSpec.getSize(heightMeasureSpec);
                 int totalW = MeasureSpec.getSize(widthMeasureSpec);
                 if (portrait) {
+                    // Portrait: video gets the full available width and keeps its true 16:9 ratio.
+                    // Do not cap it based on the remote panel height; the remote scrolls below it.
                     int targetH = (totalW * 9) / 16;
-                    int maxVideoH = totalH - dp(250);
-                    if (maxVideoH > 0 && targetH > maxVideoH) targetH = maxVideoH;
                     super.onMeasure(MeasureSpec.makeMeasureSpec(totalW, MeasureSpec.EXACTLY),
                             MeasureSpec.makeMeasureSpec(targetH, MeasureSpec.EXACTLY));
                 } else {
@@ -197,13 +197,13 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         LinearLayout sidebar = new LinearLayout(this);
         sidebar.setOrientation(LinearLayout.VERTICAL);
         sidebar.setGravity(Gravity.CENTER_HORIZONTAL);
-        sidebar.setPadding(dp(12), dp(10), dp(12), dp(12));
+        sidebar.setPadding(dp(portrait ? 8 : 12), dp(portrait ? 4 : 10), dp(portrait ? 8 : 12), dp(portrait ? 6 : 12));
 
         // 1. Top Section: Mode, Screenshot, Close
         LinearLayout topControls = new LinearLayout(this);
         topControls.setOrientation(LinearLayout.HORIZONTAL);
         topControls.setGravity(Gravity.CENTER_VERTICAL);
-        topControls.setPadding(0, 0, 0, dp(8));
+        topControls.setPadding(0, 0, 0, dp(portrait ? 4 : 8));
 
         modeBtn = createSidebarTopBtn("⚡ 720p Live", this::cycleMode);
         topControls.addView(modeBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -238,15 +238,15 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         statusBadge.setBackground(badgeBg);
         LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sbLp.bottomMargin = dp(10);
+        sbLp.bottomMargin = dp(portrait ? 4 : 10);
         sidebar.addView(statusBadge, sbLp);
 
         // 2. Middle Section: Sleek D-PAD matching iOControll TV
         FrameLayout dpadContainer = new FrameLayout(this);
-        int dpadSize = dp(176);
+        int dpadSize = dp(portrait ? 132 : 176);
         LinearLayout.LayoutParams dpadLp = new LinearLayout.LayoutParams(dpadSize, dpadSize);
         dpadLp.gravity = Gravity.CENTER_HORIZONTAL;
-        dpadLp.bottomMargin = dp(12);
+        dpadLp.bottomMargin = dp(portrait ? 5 : 12);
         dpadContainer.setLayoutParams(dpadLp);
 
         GradientDrawable dpadBg = new GradientDrawable();
