@@ -60,7 +60,7 @@ jobs:
           packages: ""
 
       - name: Install Android platform
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Restore existing permanent signing identity
         shell: bash
@@ -94,7 +94,7 @@ jobs:
           mapfile -d '' APKS < <(find app/build/outputs/apk/release -type f -name '*.apk' -print0 | sort -z)
           test "${#APKS[@]}" -gt 0
           for APK in "${APKS[@]}"; do
-            "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           done
 
       - name: Upload signed release APK
@@ -127,7 +127,7 @@ jobs:
         with:
           packages: ""
       - name: Install Android platform
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
       - name: Run unit tests
         shell: bash
         run: |
@@ -175,7 +175,7 @@ jobs:
         with:
           packages: ""
       - name: Install Android platform
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
       - name: Run Android lint
         shell: bash
         run: |
