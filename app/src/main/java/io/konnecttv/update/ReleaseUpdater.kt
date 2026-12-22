@@ -98,7 +98,7 @@ internal fun selectCompatibleAsset(assets: List<ReleaseAsset>, sdkInt: Int, supp
     }
     return compatible.minByOrNull { asset ->
         val abis = asset.compatibility.abis
-        if (abis.isEmpty() || abis.any { it.equals("universal", true) }) -1
+        if (abis.isEmpty() || abis.any { it.equals("universal", true) }) Int.MAX_VALUE
         else supportedAbis.indexOfFirst { it in abis }.let { if (it < 0) Int.MAX_VALUE else it }
     }
 }
