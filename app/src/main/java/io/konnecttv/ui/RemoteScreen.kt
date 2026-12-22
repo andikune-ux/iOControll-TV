@@ -35,7 +35,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.konnecttv.TabBarClearance
+import dev.andikuneiocontroll.TabBarClearance
 import io.konnecttv.TvViewModel
 import io.konnecttv.adb.Key
 import io.konnecttv.data.SavedTv
