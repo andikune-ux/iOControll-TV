@@ -28,6 +28,10 @@ class AdbTvClient(private val context: Context) : TvProtocol {
         onResult: (Boolean, String) -> Unit
     ) = withContext(Dispatchers.IO) {
         needsPairing = false
+        if (!canHandle(tv)) {
+            onResult(false, "Perangkat ini bukan Android TV/Google TV/Fire TV yang mendukung ADB Wireless.")
+            return@withContext
+        }
         pairingHost = tv.ip
         pairingPort = tv.pairingPort
         if (tv.tlsPort <= 0) {
