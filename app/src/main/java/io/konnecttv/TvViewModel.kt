@@ -53,7 +53,7 @@ val LAUNCHER_STEPS = listOf(
     "Menyiapkan ruang di TV",
     "Memasang launcher TV (Aura TV Home / Glowlauncher)",
     "Menjadikan Beranda Utama & Nonaktifkan Bawaan",
-    "Membuka Aura TV Home"
+    "Membuka launcher TV"
 )
 
 data class Tweaks(val animationsOff: Boolean, val screensaverOff: Boolean, val sleepMinutes: Int?, val launcherOn: Boolean)
@@ -470,7 +470,7 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
                 "settings get system screen_off_timeout; (pm path $LAUNCHER_PKG; pm path $OLD_LAUNCHER_PKG) 2>/dev/null | head -1"
         ).lines()
         val launcherOn = v.getOrNull(3)?.startsWith("package:") == true
-        if (launcherOn) {
+        if (launcherOn && v.getOrNull(3)?.contains(LAUNCHER_PKG) == true) {
             runCatching { a.sh("cmd notification allow_listener $MEDIA_LISTENER") }
         }
         return Tweaks(
@@ -482,8 +482,10 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    private fun isHomeActive(a: Adb) =
-        a.sh("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1") .contains(LAUNCHER_PKG) || a.sh("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1").contains(OLD_LAUNCHER_PKG)
+    private fun isHomeActive(a: Adb): Boolean {
+        val home = a.sh("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1")
+        return home.contains(LAUNCHER_PKG) || home.contains(OLD_LAUNCHER_PKG)
+    }
 
     /** Changes a setting and keeps its original value once, so undo restores what the TV had. */
     private suspend fun putSetting(a: Adb, namespace: String, key: String, value: String, label: String) {
