@@ -94,7 +94,6 @@ fun RemoteScreen(vm: TvViewModel, tv: SavedTv) {
             SecondaryButton("Segarkan semua") { vm.refreshAll(); menu = false }
             SecondaryButton("Ganti TV") { vm.disconnect(); menu = false }
             SecondaryButton("Lupakan TV ini", color = C.Danger) { vm.forget(tv.id); menu = false }
-            Text("Aura TV Tools · github.com/luthpunk/aura-tv-tools", style = Small)
         }
     }
 }

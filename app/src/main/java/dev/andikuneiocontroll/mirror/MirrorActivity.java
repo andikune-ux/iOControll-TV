@@ -1,4 +1,4 @@
-package com.gathin.auratvtools.mirror;
+package dev.andikuneiocontroll.mirror;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -54,7 +54,7 @@ import java.util.Locale;
 import java.util.Random;
 
 /**
- * Modern STB Screen Mirroring matching Aura TV Tools Dark Aesthetic:
+ * Modern STB screen mirroring with a matte dark interface:
  * - 3-Tier Ultra Low-Latency Engine for maximum STB compatibility (Android 5-15):
  *     Tier 1 (Default): scrcpy-server v3.1 via app_process + localabstract ADB tunnel (zero stuck frames, ~60-150ms)
  *     Tier 2 (Auto-fallback): screenrecord H.264 with low-latency NAL flush
@@ -66,7 +66,7 @@ import java.util.Random;
 public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
 
     private static final String SCRCPY_ASSET = "scrcpy-server.jar";
-    private static final String SCRCPY_REMOTE_PATH = "/data/local/tmp/aura-scrcpy-3.1.jar";
+    private static final String SCRCPY_REMOTE_PATH = "/data/local/tmp/iocontroll-scrcpy-3.1.jar";
     private static final String SCRCPY_VERSION = "3.1";
     private static final long PACKET_FLAG_CONFIG = 1L << 63;
     private static final long PACKET_FLAG_KEY_FRAME = 1L << 62;
@@ -214,7 +214,7 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         sbLp.bottomMargin = dp(10);
         sidebar.addView(statusBadge, sbLp);
 
-        // 2. Middle Section: Sleek D-PAD matching Aura TV Tools
+        // 2. Middle Section: Sleek D-PAD matching iOControll TV
         FrameLayout dpadContainer = new FrameLayout(this);
         int dpadSize = dp(176);
         LinearLayout.LayoutParams dpadLp = new LinearLayout.LayoutParams(dpadSize, dpadSize);
@@ -422,13 +422,13 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
                     ContentValues cv = new ContentValues();
                     cv.put(MediaStore.Images.Media.DISPLAY_NAME, fileName);
                     cv.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
-                    cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/AuraTV");
+                    cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/iOControllTV");
                     savedUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
                     if (savedUri != null) {
                         fos = getContentResolver().openOutputStream(savedUri);
                     }
                 } else {
-                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "AuraTV");
+                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "iOControllTV");
                     if (!dir.exists()) dir.mkdirs();
                     File savedFile = new File(dir, fileName);
                     fos = new FileOutputStream(savedFile);
@@ -466,7 +466,7 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         layout.addView(preview, imgLp);
 
         TextView info = new TextView(this);
-        info.setText("Tersimpan ke Pictures/AuraTV:\n" + fileName);
+        info.setText("Tersimpan ke Pictures/iOControllTV:\n" + fileName);
         info.setTextColor(COLOR_TEXT);
         info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         layout.addView(info);

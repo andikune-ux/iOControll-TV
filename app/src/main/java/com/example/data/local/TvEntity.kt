@@ -1,6 +1,6 @@
 package dev.andikuneiocontroll.data.local
 
-/** Persisted Android TV record compatible with Aura-style local JSON storage. */
+/** Persisted Android TV record for iOControll TV local storage. */
 data class TvEntity(
     val id: String,
     val deviceId: String,

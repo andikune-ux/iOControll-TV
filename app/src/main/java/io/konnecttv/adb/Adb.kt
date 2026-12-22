@@ -40,7 +40,7 @@ class Adb(context: Context) : AbsAdbConnectionManager() {
             certificate = certFile.inputStream().use { CertificateFactory.getInstance("X.509").generateCertificate(it) }
         } else {
             val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
-            val name = X500Name("CN=AuraTVTools")
+            val name = X500Name("CN=iOControllTV")
             val now = Date()
             val holder = JcaX509v3CertificateBuilder(
                 name, BigInteger.valueOf(now.time), now, Date(now.time + 20L * 365 * 86_400_000), name, pair.public,
@@ -54,7 +54,7 @@ class Adb(context: Context) : AbsAdbConnectionManager() {
 
     override fun getPrivateKey() = privateKey
     override fun getCertificate() = certificate
-    override fun getDeviceName() = "AuraTVTools"
+    override fun getDeviceName() = "iOControllTV"
 
     /** Runs a shell command and returns its output, stdout and stderr merged. */
     fun sh(command: String): String =

@@ -28,7 +28,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Wireless ADB discovery and Aura-style screen mirroring -->
+    <!-- Wireless ADB discovery and screen mirroring -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -79,7 +79,7 @@
         </provider>
 
         <activity
-            android:name="com.gathin.auratvtools.mirror.MirrorActivity"
+            android:name="dev.andikuneiocontroll.mirror.MirrorActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:screenOrientation="landscape"
             android:theme="@android:style/Theme.NoTitleBar.Fullscreen"

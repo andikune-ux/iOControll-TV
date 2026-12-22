@@ -21,7 +21,7 @@ import java.util.Date
 import java.util.concurrent.TimeUnit
 
 /**
- * ADB Wireless implementation mengikuti pola Aura TV Tools.
+ * Implementasi koneksi ADB Wireless untuk iOControll TV.
  * Pairing port dan TLS connect port adalah dua port berbeda yang ditemukan lewat mDNS.
  * Kunci RSA + sertifikat disimpan di filesDir agar otorisasi bertahan setelah aplikasi dibuka ulang.
  */
@@ -35,7 +35,7 @@ class AdbClient(context: Context) {
     @Volatile var lastError: String = ""
         private set
 
-    private fun createManager(): AuraAdbManager {
+    private fun createManager(): IoControlAdbManager {
         val pair = loadOrCreateIdentity()
         return AuraAdbManager(pair.first, pair.second)
     }
