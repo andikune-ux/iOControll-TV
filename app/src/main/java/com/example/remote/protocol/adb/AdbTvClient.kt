@@ -7,10 +7,10 @@ import dev.andikuneiocontroll.remote.protocol.TvProtocol
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class AdbTvClient(context: Context) : TvProtocol {
+class AdbTvClient(private val context: Context) : TvProtocol {
     override val protocolName = "ADB Wireless"
     override val brand = "ANDROID_TV"
-    private val adbClient = AdbClient(context)
+    private val adbClient = AdbClient(context.applicationContext)
 
     @Volatile var needsPairing = false
         private set
@@ -48,6 +48,8 @@ class AdbTvClient(context: Context) : TvProtocol {
 
     override suspend fun disconnect() = adbClient.disconnect()
     override fun isConnected(): Boolean = adbClient.isConnected
+
+    fun clearPairing(host: String? = null) = AdbPairing.clearPairing(context, host)
 
     override suspend fun sendCommand(command: String, payload: String) {
         if (!adbClient.isConnected) return
