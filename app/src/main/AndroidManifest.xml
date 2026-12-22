@@ -57,19 +57,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Accessibility Service for TV Navigation & Remote Action Dispatch -->
-        <service
-            android:name=".remote.TvAccessibilityService"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_service_config" />
-        </service>
-
         <!-- Foreground Service for Wi-Fi File Server -->
         <service
             android:name=".server.WifiFileServerService"
