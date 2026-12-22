@@ -285,9 +285,7 @@ fun MainScreen(viewModel: MainViewModel) {
                         // 3. Pane Kanan (Tampilkan status koneksi Tahap I / Tahap II)
                         Box(modifier = Modifier.weight(1f)) {
                             ConnectionPaneView(
-                                remoteClient = viewModel.remoteClient,
-                                remoteServer = viewModel.remoteServer,
-                                discoveryManager = viewModel.discoveryManager,
+                                viewModel = viewModel,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -354,9 +352,7 @@ fun MainScreen(viewModel: MainViewModel) {
                         } else {
                             // SKENARIO 2: TAMPILAN PANE KANAN (Status Koneksi Tahap I / Tahap II)
                             ConnectionPaneView(
-                                remoteClient = viewModel.remoteClient,
-                                remoteServer = viewModel.remoteServer,
-                                discoveryManager = viewModel.discoveryManager,
+                                viewModel = viewModel,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
