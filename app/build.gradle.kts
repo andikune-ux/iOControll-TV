@@ -90,30 +90,6 @@ configurations.all {
 }
 
 
-/** Bundles the standalone TV launcher inside iOControll so fallback installation works offline. */
-abstract class BundleGlowlauncher : DefaultTask() {
-    @get:InputDirectory abstract val apkDir: DirectoryProperty
-    @get:OutputDirectory abstract val outDir: DirectoryProperty
-
-    @TaskAction fun copy() {
-        val apk = apkDir.asFileTree.matching { include("*.apk") }.singleFile
-        val target = outDir.file("glowlauncher.apk").get().asFile
-        target.parentFile.mkdirs()
-        apk.copyTo(target, overwrite = true)
-    }
-}
-
-val bundleGlowlauncher = tasks.register<BundleGlowlauncher>("bundleGlowlauncher") {
-    dependsOn(":glowlauncher:assembleRelease")
-    apkDir.set(rootProject.layout.projectDirectory.dir("glowlauncher/build/outputs/apk/release"))
-}
-
-androidComponents {
-    onVariants { variant ->
-        variant.sources.assets?.addGeneratedSourceDirectory(bundleGlowlauncher, BundleGlowlauncher::outDir)
-    }
-}
-
 dependencies {
     // AndroidX Core
     implementation(libs.androidx.core.ktx)
