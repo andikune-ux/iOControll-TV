@@ -28,6 +28,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +68,8 @@ internal data class ReleaseAsset(
     val url: String,
     val size: Long,
     val sha256: String,
+    val compatibility: ApkCompatibility,
+    val metadataJson: String,
 )
 
 internal data class ReleaseUpdateInfo(
@@ -75,23 +78,29 @@ internal data class ReleaseUpdateInfo(
     val buildNumber: Int,
     val notes: String,
     val asset: ReleaseAsset,
+    val minSdk: Int,
+    val maxSdk: Int?,
+    val abi: String,
 )
 
 internal fun parseReleaseBuildNumber(tag: String): Int? =
     Regex("-build\\.(\\d+)$", RegexOption.IGNORE_CASE)
         .find(tag)?.groupValues?.getOrNull(1)?.toIntOrNull()
 
-internal fun selectReleaseAssetName(assetNames: List<String>, supportedAbis: List<String>): String? {
-    val apks = assetNames.filter { it.endsWith(".apk", ignoreCase = true) }
-    for (abi in supportedAbis) {
-        apks.firstOrNull { it.contains(abi, ignoreCase = true) }?.let { return it }
+internal fun selectCompatibleAsset(assets: List<ReleaseAsset>, sdkInt: Int, supportedAbis: List<String>, packageName: String, certificateSha256: String): ReleaseAsset? {
+    val compatible = assets.filter { asset ->
+        val meta = asset.compatibility
+        meta.packageName == packageName && meta.minSdk <= sdkInt &&
+            (meta.maxSdk == null || sdkInt <= meta.maxSdk) &&
+            meta.certificateSha256.equals(certificateSha256, ignoreCase = true) &&
+            (meta.abis.isEmpty() || meta.abis.any { it.equals("universal", true) } ||
+                supportedAbis.firstOrNull()?.let { primary -> primary in meta.abis } == true)
     }
-    val universal = apks.filter { name ->
-        listOf("arm64-v8a", "armeabi-v7a", "armeabi", "x86_64", "x86").none {
-            name.contains(it, ignoreCase = true)
-        }
+    return compatible.minByOrNull { asset ->
+        val abis = asset.compatibility.abis
+        if (abis.isEmpty() || abis.any { it.equals("universal", true) }) -1
+        else supportedAbis.indexOfFirst { it in abis }.let { if (it < 0) Int.MAX_VALUE else it }
     }
-    return universal.singleOrNull()
 }
 
 internal object ReleaseUpdateManager {
@@ -99,7 +108,7 @@ internal object ReleaseUpdateManager {
     private const val TRUSTED_ASSET_PREFIX = "/andikune-ux/iOControll-TV/releases/download/"
     private const val MAX_APK_BYTES = 300L * 1024L * 1024L
 
-    suspend fun checkForUpdate(): ReleaseUpdateInfo? = withContext(Dispatchers.IO) {
+    suspend fun checkForUpdate(context: Context): ReleaseUpdateInfo? = withContext(Dispatchers.IO) {
         val connection = (URL(RELEASE_URL).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 12_000
@@ -134,30 +143,30 @@ internal object ReleaseUpdateManager {
 
         val assetsJson = release.optJSONArray("assets")
             ?: throw IllegalStateException("Daftar APK pada rilis tidak tersedia.")
-        val assets = (0 until assetsJson.length()).mapNotNull { index ->
+        val releaseAssets = (0 until assetsJson.length()).mapNotNull { index ->
             val item = assetsJson.optJSONObject(index) ?: return@mapNotNull null
-            if (!item.optString("name").endsWith(".apk", ignoreCase = true)) return@mapNotNull null
+            val name = item.optString("name")
             val digest = item.optString("digest").removePrefix("sha256:")
             val url = item.optString("browser_download_url")
-            if (digest.matches(Regex("[a-fA-F0-9]{64}")) &&
-                url.startsWith("https://github.com$TRUSTED_ASSET_PREFIX")
-            ) {
-                ReleaseAsset(
-                    name = item.optString("name"),
-                    url = url,
-                    size = item.optLong("size", 0L),
-                    sha256 = digest.lowercase(),
-                )
-            } else null
+            if (digest.matches(Regex("[a-fA-F0-9]{64}")) && url.startsWith("https://github.com$TRUSTED_ASSET_PREFIX"))
+                name to Triple(url, digest.lowercase(), item.optLong("size", 0L)) else null
+        }.toMap()
+        val installedCertificate = installedCertificateSha256(context)
+        val compatible = releaseAssets.keys.filter { it.endsWith(".apk", true) }.mapNotNull { apkName ->
+            val apk = releaseAssets[apkName] ?: return@mapNotNull null
+            val metaEntry = releaseAssets[apkName + ".metadata.json"] ?: return@mapNotNull null
+            val metadataJson = readVerifiedText(metaEntry.first, metaEntry.second)
+            val metadata = runCatching { ApkCompatibility.fromJson(JSONObject(metadataJson)) }.getOrNull() ?: return@mapNotNull null
+            if (!metadata.apkSha256.equals(apk.second, true) || metadata.versionCode != buildNumber || metadata.versionCode <= BuildConfig.VERSION_CODE ||
+                metadata.packageName != context.packageName || !metadata.certificateSha256.equals(installedCertificate, true)) return@mapNotNull null
+            ReleaseAsset(apkName, apk.first, apk.third, apk.second, metadata, metadataJson)
         }
-        val selectedName = selectReleaseAssetName(assets.map { it.name }, Build.SUPPORTED_ABIS.toList())
-            ?: throw IllegalStateException(
-                "APK untuk arsitektur TV ini tidak tersedia. Arsitektur perangkat: ${Build.SUPPORTED_ABIS.joinToString()}."
-            )
-        val selectedAsset = assets.first { it.name == selectedName }
-        val version = tag.removePrefix("v").substringBeforeLast("-build.", tag)
+        val selectedAsset = selectCompatibleAsset(compatible, Build.VERSION.SDK_INT, Build.SUPPORTED_ABIS.toList(), context.packageName, installedCertificate)
+            ?: throw IllegalStateException("Tidak ada APK yang cocok. Android API ${Build.VERSION.SDK_INT}; ABI ${Build.SUPPORTED_ABIS.joinToString()}. Rilis tidak memiliki APK dengan metadata kompatibilitas yang valid.")
+        val version = selectedAsset.compatibility.versionName.ifBlank { tag.removePrefix("v").substringBeforeLast("-build.", tag) }
         val notes = release.optString("body").trim().ifBlank { "Tidak ada rincian perubahan pada rilis ini." }
-        ReleaseUpdateInfo(tag, version, buildNumber, notes, selectedAsset)
+        ReleaseUpdateInfo(tag, version, buildNumber, notes, selectedAsset, selectedAsset.compatibility.minSdk, selectedAsset.compatibility.maxSdk,
+            selectedAsset.compatibility.abis.firstOrNull { it in Build.SUPPORTED_ABIS } ?: "Universal")
     }
 
     suspend fun download(
@@ -207,7 +216,7 @@ internal object ReleaseUpdateManager {
             }
 
             val connection = activeConnection ?: throw IllegalStateException("Koneksi unduhan terputus.")
-            val contentLength = connection.contentLengthLong
+            val contentLength = (connection.getHeaderField("Content-Length")?.toLongOrNull() ?: connection.contentLength.toLong())
             if (contentLength > MAX_APK_BYTES || (info.asset.size > 0 && contentLength > 0 && contentLength != info.asset.size)) {
                 throw IllegalStateException("Ukuran APK tidak sesuai dengan metadata rilis.")
             }
@@ -242,6 +251,7 @@ internal object ReleaseUpdateManager {
             }
             if (target.exists()) target.delete()
             if (!part.renameTo(target)) throw IllegalStateException("Gagal menyimpan APK hasil unduhan.")
+            File(directory, target.name + ".metadata.json").writeText(info.asset.metadataJson)
             withContext(Dispatchers.Main) { onProgress(1f) }
             target
         } catch (error: Throwable) {
@@ -289,6 +299,8 @@ fun ReleaseUpdaterCard() {
     var progress by remember { mutableFloatStateOf(0f) }
     var downloadedFile by remember { mutableStateOf<File?>(null) }
     var downloadJob by remember { mutableStateOf<Job?>(null) }
+    var downloadedApks by remember { mutableStateOf(emptyList<DownloadedApk>()) }
+    LaunchedEffect(Unit) { downloadedApks = scanDownloadedApks(context) }
 
     fun startDownload(info: ReleaseUpdateInfo) {
         if (isDownloading) return
@@ -300,6 +312,7 @@ fun ReleaseUpdaterCard() {
         downloadJob = scope.launch {
             try {
                 downloadedFile = ReleaseUpdateManager.download(context, info) { value -> progress = value }
+                downloadedApks = scanDownloadedApks(context)
                 isDownloading = false
                 isReady = true
             } catch (cancelled: CancellationException) {
@@ -316,8 +329,7 @@ fun ReleaseUpdaterCard() {
         }
     }
 
-    fun installDownloaded() {
-        val file = downloadedFile ?: return
+    fun installFile(file: File) {
         if (!file.isFile || file.length() <= 0L) {
             isReady = false
             isError = true
@@ -325,6 +337,7 @@ fun ReleaseUpdaterCard() {
             return
         }
         try {
+            validateDownloadedApk(context, file)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                 !context.packageManager.canRequestPackageInstalls()
             ) {
@@ -352,6 +365,11 @@ fun ReleaseUpdaterCard() {
         }
     }
 
+    fun installDownloaded() {
+        val file = downloadedFile ?: return
+        installFile(file)
+    }
+
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.SystemUpdate, null, tint = C.Accent, modifier = Modifier.size(22.dp))
@@ -373,7 +391,7 @@ fun ReleaseUpdaterCard() {
             checkMessage = null
             scope.launch {
                 try {
-                    val latest = ReleaseUpdateManager.checkForUpdate()
+                    val latest = ReleaseUpdateManager.checkForUpdate(context)
                     update = latest
                     if (latest == null) {
                         checkFailed = false
@@ -405,6 +423,37 @@ fun ReleaseUpdaterCard() {
                 style = io.konnecttv.ui.Small.copy(color = if (checkFailed) C.Danger else C.Accent),
                 modifier = Modifier.padding(top = 8.dp),
             )
+        }
+    }
+
+    if (downloadedApks.isNotEmpty()) {
+        Card {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("APK yang sudah diunduh", style = io.konnecttv.ui.Body.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
+                Text("${downloadedApks.size}", style = io.konnecttv.ui.Small.copy(color = C.Accent))
+            }
+            downloadedApks.forEach { apk ->
+                Spacer(Modifier.height(8.dp))
+                Column(Modifier.fillMaxWidth().background(C.Bg, RoundedCornerShape(12.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(apk.label, style = io.konnecttv.ui.Body.copy(fontWeight = FontWeight.SemiBold))
+                    Text("${apk.versionName} · ${apk.file.name}", style = io.konnecttv.ui.Small)
+                    val sdkLabel = if (apk.minSdk > 0) "Android API ${apk.minSdk}–${apk.maxSdk?.toString() ?: "terbaru"}" else "Versi Android belum diketahui"
+                    Text("$sdkLabel · ${apk.abi} · ${"%.1f".format(apk.sizeBytes / 1048576f)} MB", style = io.konnecttv.ui.Small.copy(color = C.Muted))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PrimaryButton("PASANG", Modifier.weight(1f)) { installFile(apk.file) }
+                        SecondaryButton("HAPUS", Modifier.weight(1f), color = C.Danger) {
+                            apk.file.delete()
+                            File(apk.file.parentFile, apk.file.name + ".metadata.json").delete()
+                            downloadedApks = scanDownloadedApks(context)
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        Card {
+            Text("APK yang sudah diunduh", style = io.konnecttv.ui.Body.copy(fontWeight = FontWeight.SemiBold))
+            Text("Belum ada APK tersimpan.", style = io.konnecttv.ui.Small.copy(color = C.Muted), modifier = Modifier.padding(top = 6.dp))
         }
     }
 

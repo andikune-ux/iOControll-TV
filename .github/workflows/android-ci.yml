@@ -97,11 +97,51 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           done
 
+      - name: Generate APK compatibility metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          for APK in app/build/outputs/apk/release/*.apk; do
+            python3 - "$APK" "$ANDROID_HOME/build-tools/35.0.0/aapt" "$ANDROID_HOME/build-tools/35.0.0/apksigner" <<'PY'
+          import hashlib, json, re, subprocess, sys
+          apk, aapt, apksigner = sys.argv[1:]
+          badging = subprocess.check_output([aapt, "dump", "badging", apk], text=True)
+          package = re.search(r"^package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'", badging, re.M)
+          minimum = re.search(r"^sdkVersion:'(\d+)'", badging, re.M)
+          maximum = re.search(r"^maxSdkVersion:'(\d+)'", badging, re.M)
+          native = re.search(r"^native-code:(.*)$", badging, re.M)
+          if not package or not minimum:
+              raise SystemExit(f"Metadata dasar APK tidak terbaca: {apk}")
+          abis = re.findall(r"'([^']+)'", native.group(1)) if native else ["universal"]
+          if not abis:
+              abis = ["universal"]
+          cert_output = subprocess.check_output([apksigner, "verify", "--print-certs", apk], text=True)
+          cert = re.search(r"certificate SHA-256 digest: ([0-9a-fA-F]{64})", cert_output)
+          if not cert:
+              raise SystemExit(f"Sertifikat APK tidak terbaca: {apk}")
+          with open(apk, "rb") as stream:
+              digest = hashlib.sha256(stream.read()).hexdigest()
+          data = {
+              "packageName": package.group(1),
+              "versionCode": int(package.group(2)),
+              "versionName": package.group(3),
+              "minSdk": int(minimum.group(1)),
+              "maxSdk": int(maximum.group(1)) if maximum else None,
+              "abis": abis,
+              "certificateSha256": cert.group(1).lower(),
+              "apkSha256": digest
+          }
+          with open(apk + ".metadata.json", "w", encoding="utf-8") as stream:
+              json.dump(data, stream, separators=(",", ":"))
+          print(f"Metadata: {apk} | Android {data['minSdk']}..{data['maxSdk'] or 'unbounded'} | {','.join(abis)}")
+          PY
+          done
+
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
           name: iocontroll-tv-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/release/*.apk*
           if-no-files-found: error
           retention-days: 30
 

@@ -100,6 +100,9 @@ jobs:
 
           mapfile -d '' APKS < <(find release-assets -type f -name '*.apk' -print0 | sort -z)
           test "${#APKS[@]}" -gt 0
+          mapfile -d '' METADATA < <(find release-assets -type f -name '*.apk.metadata.json' -print0 | sort -z)
+          test "${#METADATA[@]}" -eq "${#APKS[@]}"
+          ASSETS=("${APKS[@]}" "${METADATA[@]}")
 
           VERSION="$(sed -nE 's/.*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n1)"
           test -n "$VERSION"
@@ -111,7 +114,7 @@ jobs:
           done
 
           NOTES="APK iOControll-TV dari Android CI yang tervalidasi. Build #${RUN_NUMBER}. Commit: ${HEAD_SHA}. Build, unit test, dan Android lint seluruhnya berstatus success."
-          gh release create "$TAG" "${APKS[@]}" \
+          gh release create "$TAG" "${ASSETS[@]}" \
             "release-assets/SHA256SUMS.txt#SHA256SUMS.txt" \
             --target "$HEAD_SHA" \
             --title "iOControll-TV ${VERSION} (Build #${RUN_NUMBER})" \
