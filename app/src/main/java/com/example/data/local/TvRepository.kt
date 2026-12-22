@@ -5,6 +5,7 @@ import android.util.Log
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
@@ -23,7 +24,7 @@ class TvRepository(context: Context) {
 
     fun getAllTvs(): Flow<List<TvEntity>> = state.asStateFlow()
     fun getFavoriteTvs(): Flow<List<TvEntity>> =
-        kotlinx.coroutines.flow.map(state) { list -> list.filter { it.isFavorite } }
+        state.map { list -> list.filter { it.isFavorite } }
 
     suspend fun getTvById(id: String): TvEntity? = mutex.withLock { state.value.firstOrNull { it.id == id } }
     suspend fun getTvByDeviceId(deviceId: String): TvEntity? = mutex.withLock { state.value.firstOrNull { it.deviceId == deviceId } }
@@ -89,9 +90,10 @@ class TvRepository(context: Context) {
     }
 
     private fun readFromDisk(): List<TvEntity> = try {
-        if (!file.exists()) return emptyList()
-        val array = JSONArray(file.readText())
-        List(array.length()) { i -> array.getJSONObject(i).toEntity() }
+        if (!file.exists()) emptyList() else {
+            val array = JSONArray(file.readText())
+            List(array.length()) { i -> array.getJSONObject(i).toEntity() }
+        }
     } catch (e: Exception) {
         Log.e(logTag, "Could not read ADB TV list", e)
         emptyList()
