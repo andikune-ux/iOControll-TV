@@ -61,24 +61,6 @@ android {
         compose = true
     }
 
-    // ==========================================================
-    // PROTOBUF CONFIG — untuk Android TV Remote v2
-    // ==========================================================
-    protobuf {
-        protoc {
-            artifact = "com.google.protobuf:protoc:3.25.3"
-        }
-        generateProtoTasks {
-            all().forEach { task ->
-                task.builtins {
-                    create("java") {
-                        option("lite")
-                    }
-                }
-            }
-        }
-    }
-
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -147,10 +129,6 @@ dependencies {
     implementation(libs.accompanist.permissions)
 
     // ==== REMOTE TV — CORE ====
-    implementation(libs.okhttp)
-    implementation(libs.okhttp.tls)
-    implementation(libs.moshi)
-    implementation(libs.moshi.kotlin)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
@@ -158,9 +136,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
 
     // ==== REMOTE TV — PROTOKOL ====
-    implementation(libs.protobuf.javalite)
     implementation(libs.libadb.android)
-    implementation(libs.conscrypt.android)
     implementation(libs.bcprov.jdk18on)
     implementation(libs.bcpkix.jdk18on)
 
