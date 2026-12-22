@@ -81,7 +81,7 @@
         <activity
             android:name="dev.andikuneiocontroll.mirror.MirrorActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:screenOrientation="landscape"
+            android:screenOrientation="unspecified"
             android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
             android:windowSoftInputMode="adjustResize" />
     </application>
