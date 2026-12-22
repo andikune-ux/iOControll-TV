@@ -15,7 +15,7 @@ import java.util.concurrent.Executor
 internal class Api34NsdServiceInfoCallback(
     private val manager: NsdManager,
     private val serviceInfo: NsdServiceInfo,
-    executor: Executor,
+    private val executor: Executor,
     onUpdated: (NsdServiceInfo) -> Unit
 ) {
     private val callback = object : NsdManager.ServiceInfoCallback {
