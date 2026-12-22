@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "iOControll-TV"
-include(":app")
+include(":app", ":glowlauncher")
