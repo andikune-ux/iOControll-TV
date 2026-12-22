@@ -17,9 +17,15 @@ import java.io.File
  * No Room database or destructive schema migration is used.
  */
 class TvRepository(context: Context) {
-    private val file = File(context.applicationContext.filesDir, "adb_tvs.json")
+    private val appContext = context.applicationContext
+    private val file = File(appContext.filesDir, "adb_tvs.json")
     private val mutex = Mutex()
     private val state = MutableStateFlow(readFromDisk())
+
+    init {
+        // Remove the retired Room database from older app versions; TV records now live in adb_tvs.json.
+        runCatching { appContext.deleteDatabase("iocontroll_tv.db") }
+    }
     private val logTag = "TvRepository"
 
     fun getAllTvs(): Flow<List<TvEntity>> = state.asStateFlow()
