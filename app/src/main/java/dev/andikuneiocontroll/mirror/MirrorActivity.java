@@ -3,6 +3,8 @@ package dev.andikuneiocontroll.mirror;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ContentValues;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -98,6 +100,12 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
     private volatile int currentMode = 0;
     private volatile Bitmap latestFrameBitmap = null;
     private volatile boolean scrcpyPushedThisSession = false;
+    private volatile int tvScreenWidth = 0;
+    private volatile int tvScreenHeight = 0;
+    private float touchStartX;
+    private float touchStartY;
+    private long touchStartTime;
+    private boolean touchMoved;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -122,7 +130,8 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
 
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.HORIZONTAL);
+        final boolean portrait = getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
+        root.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         root.setBackgroundColor(COLOR_BG);
 
         // -------------------------------------------------------------
@@ -133,14 +142,19 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 int totalH = MeasureSpec.getSize(heightMeasureSpec);
                 int totalW = MeasureSpec.getSize(widthMeasureSpec);
-                int targetW = (totalH * 16) / 9;
-                int maxVideoW = totalW - dp(220);
-                if (maxVideoW > 0 && targetW > maxVideoW) {
-                    targetW = maxVideoW;
+                if (portrait) {
+                    int targetH = (totalW * 9) / 16;
+                    int maxVideoH = totalH - dp(250);
+                    if (maxVideoH > 0 && targetH > maxVideoH) targetH = maxVideoH;
+                    super.onMeasure(MeasureSpec.makeMeasureSpec(totalW, MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(targetH, MeasureSpec.EXACTLY));
+                } else {
+                    int targetW = (totalH * 16) / 9;
+                    int maxVideoW = totalW - dp(220);
+                    if (maxVideoW > 0 && targetW > maxVideoW) targetW = maxVideoW;
+                    super.onMeasure(MeasureSpec.makeMeasureSpec(targetW, MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(totalH, MeasureSpec.EXACTLY));
                 }
-                super.onMeasure(
-                        MeasureSpec.makeMeasureSpec(targetW, MeasureSpec.EXACTLY),
-                        MeasureSpec.makeMeasureSpec(totalH, MeasureSpec.EXACTLY));
             }
         };
         videoContainer.setBackgroundColor(Color.BLACK);
@@ -157,9 +171,16 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         videoContainer.addView(frameView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
+        surfaceView.setOnTouchListener((v, event) -> handleVideoTouch(v, event));
+        frameView.setOnTouchListener((v, event) -> handleVideoTouch(v, event));
 
-        root.addView(videoContainer, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (portrait) {
+            root.addView(videoContainer, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            root.addView(videoContainer, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
 
         // -------------------------------------------------------------
         // RIGHT: Dedicated Modern Dark Remote Sidebar
@@ -168,7 +189,9 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         sidebarScroll.setFillViewport(true);
         sidebarScroll.setBackgroundColor(COLOR_BG);
 
-        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        LinearLayout.LayoutParams scrollLp = portrait
+                ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         sidebarScroll.setLayoutParams(scrollLp);
 
         LinearLayout sidebar = new LinearLayout(this);
@@ -185,7 +208,7 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         modeBtn = createSidebarTopBtn("⚡ 720p Live", this::cycleMode);
         topControls.addView(modeBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView shotBtn = createSidebarTopBtn("📸", this::captureAndSaveShot);
+        TextView rotateBtn = createSidebarTopBtn("↻", this::toggleOrientation);\n        LinearLayout.LayoutParams rotateLp = new LinearLayout.LayoutParams(dp(36), dp(36));\n        rotateLp.setMargins(dp(6), 0, 0, 0);\n        topControls.addView(rotateBtn, rotateLp);\n\n        TextView shotBtn = createSidebarTopBtn("📸", this::captureAndSaveShot);
         LinearLayout.LayoutParams shotLp = new LinearLayout.LayoutParams(dp(42), dp(36));
         shotLp.setMargins(dp(6), 0, dp(6), 0);
         topControls.addView(shotBtn, shotLp);
@@ -286,6 +309,101 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         root.addView(sidebarScroll);
 
         setContentView(root);
+    }
+
+    private void toggleOrientation() {
+        int next = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
+                ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                : ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+        setRequestedOrientation(next);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        stopStreaming();
+        surfaceReady = false;
+        buildUi();
+    }
+
+    private boolean handleVideoTouch(View view, MotionEvent event) {
+        final float x = event.getX();
+        final float y = event.getY();
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                touchStartX = x;
+                touchStartY = y;
+                touchStartTime = event.getEventTime();
+                touchMoved = false;
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (Math.abs(x - touchStartX) > dp(8) || Math.abs(y - touchStartY) > dp(8)) touchMoved = true;
+                return true;
+            case MotionEvent.ACTION_UP:
+                final float endX = x;
+                final float endY = y;
+                final long duration = Math.max(1L, event.getEventTime() - touchStartTime);
+                final boolean moved = touchMoved;
+                sendVideoTouch(view, touchStartX, touchStartY, endX, endY, duration, moved);
+                view.performClick();
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                return true;
+        }
+        return true;
+    }
+
+    private void sendVideoTouch(View view, float x1, float y1, float x2, float y2, long duration, boolean moved) {
+        Adb adb = TvViewModel.Companion.getActiveAdb();
+        if (adb == null || !adb.isConnected()) return;
+        new Thread(() -> {
+            try {
+                int[] size = getTvScreenSize(adb);
+                int[] start = mapVideoPoint(view, x1, y1, size[0], size[1]);
+                int[] end = mapVideoPoint(view, x2, y2, size[0], size[1]);
+                if (moved) {
+                    long swipeDuration = Math.max(60L, Math.min(1200L, duration));
+                    adb.sh("input swipe " + start[0] + " " + start[1] + " " + end[0] + " " + end[1] + " " + swipeDuration);
+                } else if (duration >= 550L) {
+                    adb.sh("input swipe " + start[0] + " " + start[1] + " " + start[0] + " " + start[1] + " " + Math.min(1200L, duration));
+                } else {
+                    adb.sh("input tap " + start[0] + " " + start[1]);
+                }
+            } catch (Exception e) {
+                updateStatus("● INPUT SENTUH GAGAL");
+            }
+        }, "stb-touch-input").start();
+    }
+
+    private int[] getTvScreenSize(Adb adb) throws Exception {
+        if (tvScreenWidth > 0 && tvScreenHeight > 0) return new int[]{tvScreenWidth, tvScreenHeight};
+        String output = adb.sh("wm size");
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("(?:Physical|Override) size: (\\d+)x(\\d+)")
+                .matcher(output);
+        int width = 1920;
+        int height = 1080;
+        while (matcher.find()) {
+            width = Integer.parseInt(matcher.group(1));
+            height = Integer.parseInt(matcher.group(2));
+        }
+        tvScreenWidth = width;
+        tvScreenHeight = height;
+        return new int[]{width, height};
+    }
+
+    private int[] mapVideoPoint(View view, float x, float y, int screenW, int screenH) {
+        float viewW = Math.max(1f, view.getWidth());
+        float viewH = Math.max(1f, view.getHeight());
+        float scale = Math.min(viewW / screenW, viewH / screenH);
+        float renderedW = screenW * scale;
+        float renderedH = screenH * scale;
+        float left = (viewW - renderedW) / 2f;
+        float top = (viewH - renderedH) / 2f;
+        int mappedX = Math.round((x - left) / scale);
+        int mappedY = Math.round((y - top) / scale);
+        return new int[]{Math.max(0, Math.min(screenW - 1, mappedX)),
+                Math.max(0, Math.min(screenH - 1, mappedY))};
     }
 
     private void sendAdbKey(int keyCode) {
