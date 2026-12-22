@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.content.pm.ActivityInfo
 import dev.andikuneiocontroll.util.CrashHandler
 import dev.andikuneiocontroll.util.DeviceTypeHelper
+import dev.andikuneiocontroll.ui.MainScreen
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -70,6 +71,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val vm: TvViewModel by viewModels()
+    private val legacyFilesVm: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,7 +90,7 @@ class MainActivity : ComponentActivity() {
             val sheets = remember { SheetHost() }
             val press = LocalIndication.current as IndicationNodeFactory
             val indication = remember(press) { HapticIndication(press) }
-            CompositionLocalProvider(LocalHaze provides haze, LocalSheetHost provides sheets, LocalIndication provides indication) { Root(vm) }
+            CompositionLocalProvider(LocalHaze provides haze, LocalSheetHost provides sheets, LocalIndication provides indication) { Root(vm, legacyFilesVm) }
         }
     }
 
@@ -99,7 +101,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Root(vm: TvViewModel) {
+private fun Root(vm: TvViewModel, legacyFilesVm: MainViewModel) {
     val conn by vm.conn.collectAsStateWithLifecycle()
     // Tabs sit side by side: swipe or tap the bar.
     val pager = rememberPagerState { Tab.entries.size }
@@ -117,6 +119,7 @@ private fun Root(vm: TvViewModel) {
                         Tab.Apps -> AppsScreen(vm)
                         Tab.Detox -> DetoxScreen(vm)
                         Tab.Boost -> BoostScreen(vm, screenTv)
+                        Tab.Files -> MainScreen(legacyFilesVm)
                     }
                 }
                 else -> ConnectScreen(vm, (c as? Conn.Busy)?.text)

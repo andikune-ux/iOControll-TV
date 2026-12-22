@@ -329,7 +329,7 @@ fun BoxScope.SheetOverlay(host: SheetHost) {
 
 // ---------- tab icons, drawn so the app needs no icon library ----------
 
-enum class Tab(val title: String) { Remote("Remote"), Apps("Aplikasi"), Detox("Detox"), Boost("Boost") }
+enum class Tab(val title: String) { Remote("Remote"), Apps("Aplikasi"), Detox("Detox"), Boost("Boost"), Files("Berkas") }
 
 @Composable
 fun TabIcon(tab: Tab, color: Color, modifier: Modifier = Modifier.size(22.dp)) = Canvas(modifier) {
@@ -351,6 +351,11 @@ fun TabIcon(tab: Tab, color: Color, modifier: Modifier = Modifier.size(22.dp)) =
         Tab.Detox -> {
             drawCircle(color, s * .4f, style = stroke)
             drawLine(color, Offset(s * .22f, s * .22f), Offset(s * .78f, s * .78f), stroke.width, StrokeCap.Round)
+        }
+        Tab.Files -> {
+            drawRoundRect(color, Offset(s * .08f, s * .18f), Size(s * .84f, s * .68f), androidx.compose.ui.geometry.CornerRadius(s * .08f), style = stroke)
+            drawLine(color, Offset(s * .08f, s * .38f), Offset(s * .92f, s * .38f), stroke.width, StrokeCap.Round)
+            drawLine(color, Offset(s * .5f, s * .38f), Offset(s * .5f, s * .82f), stroke.width, StrokeCap.Round)
         }
         Tab.Boost -> {
             val p = Path().apply {
