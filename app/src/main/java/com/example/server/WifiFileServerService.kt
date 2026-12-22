@@ -81,7 +81,12 @@ class WifiFileServerService : Service() {
     private fun stopForegroundServer() {
         httpServer.stopServer()
         _serverState.value = ServerState(isRunning = false)
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
     }
 
     private fun createNotificationChannel() {
