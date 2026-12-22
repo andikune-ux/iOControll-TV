@@ -334,8 +334,17 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
                 // Nothing at all back means the helper didn't run; leave the batch to retry next time.
                 if (got.isEmpty()) continue
                 for (p in batch) {
-                    val (_, label, b64) = got[p] ?: listOf(p, "", "")
-                    png(p).writeBytes(runCatching { Base64.decode(b64, Base64.DEFAULT) }.getOrDefault(ByteArray(0)))
+                    // Only cache packages that the TV helper actually returned. A missing record
+                    // is a transient failure, not proof that the app has no icon.
+                    val record = got[p] ?: continue
+                    val label = record[1]
+                    val b64 = record[2]
+                    val image = if (b64.isBlank()) ByteArray(0) else
+                        runCatching { Base64.decode(b64, Base64.DEFAULT) }.getOrDefault(ByteArray(0))
+                    // Do not permanently cache malformed/truncated PNG data. An explicitly empty
+                    // icon is valid and is represented by the label cache without a PNG.
+                    if (b64.isNotBlank() && image.isEmpty()) continue
+                    if (image.isNotEmpty()) png(p).writeBytes(image) else png(p).delete()
                     labelFile(p).writeText(label)
                 }
                 icons.value += batch.mapNotNull { p -> png(p).takeIf { it.length() > 0 }?.let { BitmapFactory.decodeFile(it.path) }?.let { p to it.asImageBitmap() } }
