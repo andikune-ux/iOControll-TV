@@ -392,6 +392,20 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
         ).asSequence().mapNotNull { runCatching { a.sh(it) }.getOrNull() }
             .firstOrNull { pattern.containsMatchIn(it) }.orEmpty()
         val components = pattern.findAll(query).map { it.groupValues[1] }.toMutableSet()
+        // Android 6 devices may not expose query-activities; inspect HOME intent filters as a fallback.
+        if (components.isEmpty()) {
+            val dump = runCatching { a.sh("dumpsys package") }.getOrDefault("")
+            val lines = dump.lines()
+            lines.forEachIndexed { index, line ->
+                if ("android.intent.category.HOME" in line && index > 0) {
+                    val start = (index - 12).coerceAtLeast(0)
+                    val block = lines.subList(start, index + 1).joinToString("\n")
+                    if ("android.intent.action.MAIN" in block) {
+                        pattern.findAll(block).lastOrNull()?.groupValues?.get(1)?.let(components::add)
+                    }
+                }
+            }
+        }
         val resolved = listOf(
             "cmd package resolve-activity --brief --user 0 $args",
             "cmd package resolve-activity --brief $args",
