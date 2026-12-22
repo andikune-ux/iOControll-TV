@@ -97,7 +97,9 @@ abstract class BundleGlowlauncher : DefaultTask() {
 
     @TaskAction fun copy() {
         val apk = apkDir.asFileTree.matching { include("*.apk") }.singleFile
-        apk.copyTo(outDir.file("glowlauncher.apk").get().asFile, overwrite = true)
+        val target = outDir.file("glowlauncher.apk").get().asFile
+        target.parentFile.mkdirs()
+        apk.copyTo(target, overwrite = true)
     }
 }
 
