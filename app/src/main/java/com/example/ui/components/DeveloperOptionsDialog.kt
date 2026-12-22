@@ -57,7 +57,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import dev.andikuneiocontroll.remote.protocol.androidtv.TlsHelper
 import dev.andikuneiocontroll.ui.theme.DarkBgCard
 import dev.andikuneiocontroll.ui.theme.DarkBgCardElevated
 import dev.andikuneiocontroll.ui.theme.StabiloCyan
@@ -66,6 +65,7 @@ import dev.andikuneiocontroll.ui.theme.StabiloPink
 import dev.andikuneiocontroll.ui.theme.StabiloYellow
 import dev.andikuneiocontroll.ui.theme.TextPrimary
 import dev.andikuneiocontroll.ui.theme.TextSecondary
+import dev.andikuneiocontroll.remote.protocol.adb.AdbPairing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -171,7 +171,6 @@ fun DeveloperOptionsDialog(
     onDismiss: () -> Unit
 ) {
     var showDiagnostic by remember { mutableStateOf(false) }
-    var clientName by remember { mutableStateOf(TlsHelper.getOrCreateClientName(context)) }
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -194,11 +193,6 @@ fun DeveloperOptionsDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Info singkat
-                Text("client_name: $clientName", color = TextSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text("cert: atv_client_v3.p12", color = TextSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Tombol Diagnostic TV
@@ -218,9 +212,8 @@ fun DeveloperOptionsDialog(
                 // Tombol Reset Pairing
                 Button(
                     onClick = {
-                        TlsHelper.clearPairingData(context)
+                        AdbPairing.clearPairing(context)
                         Toast.makeText(context, "✅ Pairing data dihapus", Toast.LENGTH_SHORT).show()
-                        clientName = TlsHelper.getOrCreateClientName(context)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = DarkBgCardElevated),
                     border = BorderStroke(1.dp, StabiloPink.copy(alpha = 0.5f)),
@@ -246,18 +239,7 @@ fun DeveloperOptionsDialog(
 private data class PortInfo(val port: Int, val label: String)
 
 private val PORTS_TO_SCAN = listOf(
-    PortInfo(6467, "Android TV Remote v2 (pairing)"),
-    PortInfo(6466, "Android TV Remote (command)"),
-    PortInfo(5555, "ADB over WiFi"),
-    PortInfo(8009, "Chromecast"),
-    PortInfo(4321, "CetusPlay"),
-    PortInfo(7000, "AirPlay"),
-    PortInfo(1900, "SSDP"),
-    PortInfo(80, "HTTP"),
-    PortInfo(8080, "HTTP Alt"),
-    PortInfo(3000, "LG webOS"),
-    PortInfo(8001, "Samsung Tizen"),
-    PortInfo(9000, "Vizio SmartCast")
+    PortInfo(5555, "ADB TCP lama (bukan ADB Wireless modern)")
 )
 
 private data class PortResult(
