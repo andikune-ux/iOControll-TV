@@ -161,6 +161,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun pairToTv(
+        host: String,
+        pairingPort: Int,
+        pairingCode: String,
+        onResult: (Boolean, String) -> Unit
+    ) {
+        viewModelScope.launch {
+            val result = remoteController.pair(host, pairingPort, pairingCode)
+            onResult(result.first, result.second)
+            if (result.first) {
+                // Pairing service disappears after success; rescan to obtain the distinct TLS port.
+                tvDiscoveryManager.startScan(7000L)
+            }
+        }
+    }
+
     fun connectToSavedTv(
         tv: TvEntity,
         onResult: (Boolean, String) -> Unit
