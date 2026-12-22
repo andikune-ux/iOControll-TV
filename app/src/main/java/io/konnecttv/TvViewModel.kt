@@ -51,7 +51,7 @@ data class LauncherSetup(val step: Int, val startedAt: Long, val done: Boolean =
 /** Glow colours Glowlauncher can use, picked when turning it on. [RGB_GLOW] fades through all of them. */
 val LAUNCHER_STEPS = listOf(
     "Menyiapkan ruang di TV",
-    "Mengunduh & memasang Aura TV Home",
+    "Memasang launcher TV (Aura TV Home / Glowlauncher)",
     "Menjadikan Beranda Utama & Nonaktifkan Bawaan",
     "Membuka Aura TV Home"
 )
@@ -62,6 +62,8 @@ data class Tweaks(val animationsOff: Boolean, val screensaverOff: Boolean, val s
 private const val LAUNCHER_PKG = "com.gathin.tvhome"
 /** The clean launcher older KonnectTV versions downloaded; replaced by Aura TV Home. */
 private const val OLD_LAUNCHER_PKG = "io.konnecttv.glowlauncher"
+private const val GLOWLAUNCHER_ACTIVITY = "$OLD_LAUNCHER_PKG/.HomeActivity"
+private const val GLOWLAUNCHER_HOME_SERVICE = "$OLD_LAUNCHER_PKG/$OLD_LAUNCHER_PKG.HomeButtonService"
 /** Where our APK sits on the TV while it draws icons; deleted right after. */
 private const val ICON_HELPER = "/data/local/tmp/konnecttv-icons.jar"
 private const val LAUNCHER_ACTIVITY = "$LAUNCHER_PKG/.MainActivity"
@@ -481,7 +483,7 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun isHomeActive(a: Adb) =
-        a.sh("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1").contains(LAUNCHER_PKG)
+        a.sh("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1") .contains(LAUNCHER_PKG) || a.sh("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1").contains(OLD_LAUNCHER_PKG)
 
     /** Changes a setting and keeps its original value once, so undo restores what the TV had. */
     private suspend fun putSetting(a: Adb, namespace: String, key: String, value: String, label: String) {
@@ -641,104 +643,110 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun installLauncher(a: Adb, disableStock: Boolean) {
         launcherSetup.value = LauncherSetup(0, System.currentTimeMillis())
         try {
-            // Clear background apps first so TV has enough memory for switching launcher
             a.sh("am kill-all")
             setupStep(1)
-            val file = File(getApplication<Application>().cacheDir, "aura-tv-home.apk")
-            val versionFile = File(getApplication<Application>().cacheDir, "aura-tv-home.version")
 
-            // Always check latest GitHub release tag so Boost never installs a stale cached APK
+            val cache = getApplication<Application>().cacheDir
+            val auraFile = File(cache, "aura-tv-home.apk")
+            val versionFile = File(cache, "aura-tv-home.version")
+
+            // Prefer the maintained Aura TV Home release; Glowlauncher is the bundled offline fallback.
             val latestTag = runCatching {
-                val headConn = java.net.URL("https://github.com/luthpunk/aura-tv-home/releases/latest")
+                val c = java.net.URL("https://github.com/luthpunk/aura-tv-home/releases/latest")
                     .openConnection() as java.net.HttpURLConnection
-                headConn.requestMethod = "HEAD"
-                headConn.instanceFollowRedirects = false
-                headConn.useCaches = false
-                headConn.setRequestProperty("Cache-Control", "no-cache")
-                headConn.connectTimeout = 8000
-                headConn.readTimeout = 8000
+                c.requestMethod = "HEAD"
+                c.instanceFollowRedirects = false
+                c.useCaches = false
+                c.setRequestProperty("Cache-Control", "no-cache")
+                c.connectTimeout = 8000
+                c.readTimeout = 8000
                 try {
-                    val loc = headConn.getHeaderField("Location")
-                    loc?.substringAfterLast("/")?.takeIf { it.isNotBlank() && it != "latest" }
-                } finally {
-                    headConn.disconnect()
-                }
+                    c.getHeaderField("Location")?.substringAfterLast("/")
+                        ?.takeIf { it.isNotBlank() && it != "latest" }
+                } finally { c.disconnect() }
             }.getOrNull()
 
             val cachedTag = runCatching { versionFile.takeIf { it.exists() }?.readText()?.trim() }.getOrNull()
-            val hasValidCache = file.exists() && file.length() >= 100_000L
-            val needsDownload = !hasValidCache || latestTag == null || latestTag != cachedTag
-
-            if (needsDownload) {
-                val tmpFile = File(getApplication<Application>().cacheDir, "aura-tv-home.apk.tmp")
+            val validAuraCache = auraFile.exists() && auraFile.length() >= 100_000L
+            if (!validAuraCache || latestTag == null || latestTag != cachedTag) {
+                val tmp = File(cache, "aura-tv-home.apk.tmp")
                 try {
-                    val downloadUrl = if (latestTag != null) {
+                    val url = if (latestTag != null)
                         "https://github.com/luthpunk/aura-tv-home/releases/download/$latestTag/aura-tv-home.apk"
-                    } else {
-                        "https://github.com/luthpunk/aura-tv-home/releases/latest/download/aura-tv-home.apk"
-                    }
-                    var conn = java.net.URL(downloadUrl).openConnection() as java.net.HttpURLConnection
-                    conn.instanceFollowRedirects = true
-                    conn.useCaches = false
-                    conn.setRequestProperty("Cache-Control", "no-cache")
-                    conn.connectTimeout = 15000
-                    conn.readTimeout = 30000
-                    var status = conn.responseCode
+                    else "https://github.com/luthpunk/aura-tv-home/releases/latest/download/aura-tv-home.apk"
+                    var c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                    c.instanceFollowRedirects = true
+                    c.useCaches = false
+                    c.setRequestProperty("Cache-Control", "no-cache")
+                    c.connectTimeout = 15000
+                    c.readTimeout = 30000
+                    var status = c.responseCode
                     var hops = 0
-                    while ((status == java.net.HttpURLConnection.HTTP_MOVED_TEMP ||
-                            status == java.net.HttpURLConnection.HTTP_MOVED_PERM ||
-                            status == 307 || status == 308) && hops++ < 5) {
-                        val loc = conn.getHeaderField("Location") ?: break
-                        conn.disconnect()
-                        conn = java.net.URL(loc).openConnection() as java.net.HttpURLConnection
-                        conn.useCaches = false
-                        conn.setRequestProperty("Cache-Control", "no-cache")
-                        conn.connectTimeout = 15000
-                        conn.readTimeout = 30000
-                        status = conn.responseCode
+                    while ((status == 301 || status == 302 || status == 307 || status == 308) && hops++ < 5) {
+                        val location = c.getHeaderField("Location") ?: break
+                        c.disconnect()
+                        c = java.net.URL(location).openConnection() as java.net.HttpURLConnection
+                        c.useCaches = false
+                        c.setRequestProperty("Cache-Control", "no-cache")
+                        c.connectTimeout = 15000
+                        c.readTimeout = 30000
+                        status = c.responseCode
                     }
-                    if (status == java.net.HttpURLConnection.HTTP_OK) {
-                        conn.inputStream.use { input ->
-                            tmpFile.outputStream().use { output -> input.copyTo(output) }
-                        }
-                        if (tmpFile.length() >= 100_000L) {
-                            if (file.exists()) file.delete()
-                            tmpFile.renameTo(file)
+                    if (status == 200) {
+                        c.inputStream.use { input -> tmp.outputStream().use { output -> input.copyTo(output) } }
+                        if (tmp.length() >= 100_000L) {
+                            if (auraFile.exists()) auraFile.delete()
+                            tmp.renameTo(auraFile)
                             if (latestTag != null) versionFile.writeText(latestTag)
-                        } else {
-                            tmpFile.delete()
-                        }
+                        } else tmp.delete()
                     }
-                    conn.disconnect()
-                } catch (dlEx: Exception) {
-                    tmpFile.delete()
-                    android.util.Log.w("AuraTVTools", "Gagal unduh aura-tv-home.apk terbaru, menggunakan cache/fallback", dlEx)
+                    c.disconnect()
+                } catch (e: Exception) {
+                    tmp.delete()
+                    android.util.Log.w("iOControll", "Unduhan Aura TV Home gagal; mencoba Glowlauncher bawaan.", e)
                 }
             }
 
-            // Fallback to bundled glowlauncher if aura-tv-home is not available
-            if (!file.exists() || file.length() < 100_000L) {
-                runCatching {
-                    getApplication<Application>().assets.open("glowlauncher.apk").use { input ->
-                        file.outputStream().use { input.copyTo(it) }
+            var selectedPackage = LAUNCHER_PKG
+            var selectedActivity = LAUNCHER_ACTIVITY
+            var selectedHomeService = HOME_SERVICE
+            var selectedIsAura = false
+            var installed = false
+
+            if (auraFile.exists() && auraFile.length() >= 100_000L) {
+                val result = runCatching { auraFile.inputStream().use { a.install(it, auraFile.length()) } }.getOrNull()
+                if (result?.startsWith("Success") == true) {
+                    installed = true
+                    selectedIsAura = true
+                    if (history.value.none { it.kind == "install" && it.target == LAUNCHER_PKG }) {
+                        record(Change(System.currentTimeMillis(), "install", LAUNCHER_PKG, "Aura TV Home terpasang"))
                     }
                 }
             }
 
-            if (!file.exists() || file.length() < 1000L) {
-                error("Gagal menyiapkan APK Aura TV Home: periksa koneksi internet.")
+            if (!installed) {
+                val glowFile = File(cache, "glowlauncher.apk")
+                getApplication<Application>().assets.open("glowlauncher.apk").use { input ->
+                    glowFile.outputStream().use { output -> input.copyTo(output) }
+                }
+                if (!glowFile.exists() || glowFile.length() < 100_000L) {
+                    error("APK Aura TV Home tidak tersedia dan paket Glowlauncher bawaan tidak valid.")
+                }
+                val result = glowFile.inputStream().use { a.install(it, glowFile.length()) }
+                if (!result.startsWith("Success")) error("Instalasi Glowlauncher gagal: $result")
+                selectedPackage = OLD_LAUNCHER_PKG
+                selectedActivity = GLOWLAUNCHER_ACTIVITY
+                selectedHomeService = GLOWLAUNCHER_HOME_SERVICE
+                if (history.value.none { it.kind == "install" && it.target == OLD_LAUNCHER_PKG }) {
+                    record(Change(System.currentTimeMillis(), "install", OLD_LAUNCHER_PKG, "Glowlauncher terpasang"))
+                }
+            } else {
+                // Remove a legacy fallback only after Aura TV Home has installed successfully.
+                history.value.filter { it.kind == "install" && it.target == OLD_LAUNCHER_PKG }
+                    .forEach { undoOne(a, it) }
             }
-
-            val result = file.inputStream().use { a.install(it, file.length()) }
-            if (!result.startsWith("Success")) error("Install gagal: $result")
-            if (history.value.none { it.kind == "install" && it.target == LAUNCHER_PKG }) {
-                record(Change(System.currentTimeMillis(), "install", LAUNCHER_PKG, "Aura TV Home terpasang"))
-            }
-            history.value.filter { it.kind == "install" && it.target == OLD_LAUNCHER_PKG }.forEach { undoOne(a, it) }
 
             setupStep(2)
-
-            // Safety first: Re-enable critical settings/system packages if disabled previously
             a.sh("pm enable com.android.tv.settings; pm enable com.android.settings")
             history.value.filter { it.kind == "home" && !isSafeToDisableAsLauncher(it.target) }.forEach { change ->
                 a.sh("pm enable ${change.target}")
@@ -746,17 +754,11 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
             }
 
             if (disableStock) {
-                // Detect and disable ONLY genuine stock launchers
                 val stockLaunchers = a.sh("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME")
-                    .lines()
-                    .filter { '/' in it }
-                    .map { it.trim().substringBefore('/') }
-                    .filter { isSafeToDisableAsLauncher(it) }
-                    .toSet()
-
+                    .lines().filter { '/' in it }.map { it.trim().substringBefore('/') }
+                    .filter { isSafeToDisableAsLauncher(it) }.toSet()
                 val allStockToDisable = (stockLaunchers + KNOWN_STOCK_LAUNCHERS.filter { isPkgInstalled(a, it) })
-                    .filter { isSafeToDisableAsLauncher(it) }
-
+                    .filter { isSafeToDisableAsLauncher(it) && it != selectedPackage }
                 for (pkg in allStockToDisable) {
                     runCatching { a.sh("pm disable-user --user 0 $pkg || pm disable $pkg") }
                     if (history.value.none { it.kind == "home" && it.target == pkg }) {
@@ -764,28 +766,25 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             } else {
-                // Mode berdampingan: jika sebelumnya ada launcher yang dinonaktifkan, aktifkan kembali
                 history.value.filter { it.kind == "home" }.forEach { change ->
                     runCatching { a.sh("pm enable ${change.target}") }
                     forgetChange(change)
                 }
-                for (pkg in KNOWN_STOCK_LAUNCHERS) {
-                    runCatching { a.sh("pm enable $pkg") }
-                }
+                for (pkg in KNOWN_STOCK_LAUNCHERS) runCatching { a.sh("pm enable $pkg") }
             }
 
-            // Set Aura TV Home as default launcher role holder and default activity
-            a.sh("cmd role add-role-holder --user 0 android.app.role.HOME $LAUNCHER_PKG; cmd package set-home-activity $LAUNCHER_ACTIVITY")
-            a.sh("pm grant $LAUNCHER_PKG android.permission.WRITE_SECURE_SETTINGS")
-            a.sh("cmd notification allow_listener $MEDIA_LISTENER")
+            a.sh("cmd role add-role-holder --user 0 android.app.role.HOME $selectedPackage; cmd package set-home-activity $selectedActivity")
+            if (selectedIsAura) {
+                a.sh("pm grant $selectedPackage android.permission.WRITE_SECURE_SETTINGS")
+                a.sh("cmd notification allow_listener $MEDIA_LISTENER")
+            }
 
-            // Always ensure Home accessibility service is configured so Home button opens Aura TV Home reliably
             val enabled = a.sh("settings get secure enabled_accessibility_services")
-            putSetting(a, "secure", "enabled_accessibility_services", withService(enabled, HOME_SERVICE), "Tombol Home membuka Aura TV Home")
-            putSetting(a, "secure", "accessibility_enabled", "1", "Tombol Home membuka Aura TV Home")
+            putSetting(a, "secure", "enabled_accessibility_services", withService(enabled, selectedHomeService), "Tombol Home membuka launcher TV")
+            putSetting(a, "secure", "accessibility_enabled", "1", "Tombol Home membuka launcher TV")
 
             setupStep(3)
-            a.sh("am start -n $LAUNCHER_ACTIVITY")
+            a.sh("am start -n $selectedActivity")
             a.keyevent(io.konnecttv.adb.Key.HOME)
             tweaks.value = readTweaks(a)
             apps.value = readApps(a)
@@ -809,7 +808,7 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
         runCatching { a.sh("pm enable com.android.tv.settings; pm enable com.android.settings") }
         undoHomeService(a)
         history.value.filter { it.kind == "install" && (it.target == LAUNCHER_PKG || it.target == OLD_LAUNCHER_PKG) }.forEach { undoOne(a, it) }
-        a.sh("pm uninstall $LAUNCHER_PKG")
+        a.sh("pm uninstall $LAUNCHER_PKG; pm uninstall $OLD_LAUNCHER_PKG")
         a.sh("cmd role clear-role-holders android.app.role.HOME")
         a.keyevent(io.konnecttv.adb.Key.HOME)
         tweaks.value = readTweaks(a)
