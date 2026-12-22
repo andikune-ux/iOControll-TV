@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "dev.andikuneiocontroll"
-        minSdk = 24
+        minSdk = 23
         targetSdk = 34
         versionCode = 4
         versionName = "V1.00.004"
