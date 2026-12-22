@@ -231,7 +231,7 @@ fun PermissionHandlerView(
 private fun requestRemainingPermissions(launcher: androidx.activity.result.ActivityResultLauncher<Array<String>>) {
     val list = mutableListOf<String>()
 
-    // Android 6–12L use the legacy runtime storage permission model.
+    // Android 6–10 use legacy storage permissions; Android 11+ uses all-files access.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
         Build.VERSION.SDK_INT < Build.VERSION_CODES.R
     ) {
