@@ -30,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.konnecttv.TabBarClearance
+import dev.andikuneiocontroll.TabBarClearance
 import io.konnecttv.TvViewModel
 import io.konnecttv.data.Group
 import java.text.DateFormat
