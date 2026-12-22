@@ -43,7 +43,27 @@ jobs:
             echo "Build lama dilewati; rilis tidak akan diubah."
           fi
 
+      - name: Verify release APK build job succeeded
+        id: build-check
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const runId = context.payload.workflow_run.id;
+            const { data } = await github.rest.actions.listJobsForWorkflowRun({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: runId,
+              per_page: 100
+            });
+            const buildJob = data.jobs.find(job => job.name === "Build signed release APK");
+            const succeeded = buildJob?.conclusion === "success";
+            core.setOutput("build_succeeded", String(succeeded));
+            if (!succeeded) {
+              core.notice("Publikasi dilewati karena job build APK tidak berstatus success (mungkin sengaja di-skip).");
+            }
+
       - name: Download APK from successful CI run
+        if: steps.build-check.outputs.build_succeeded == 'true'
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -53,7 +73,7 @@ jobs:
           path: release-assets
 
       - name: Generate SHA-256 and publish GitHub Release
-        if: steps.preflight.outputs.is_current == 'true'
+        if: steps.preflight.outputs.is_current == 'true' && steps.build-check.outputs.build_succeeded == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
