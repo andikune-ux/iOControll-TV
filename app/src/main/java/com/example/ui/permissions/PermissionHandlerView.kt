@@ -199,6 +199,17 @@ fun PermissionHandlerView(
 
 private fun requestRemainingPermissions(launcher: androidx.activity.result.ActivityResultLauncher<Array<String>>) {
     val list = mutableListOf<String>()
+
+    // Android 6–12L use the legacy runtime storage permission model.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+    ) {
+        list.add(Manifest.permission.READ_EXTERNAL_STORAGE)
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+            list.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
+    }
+
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         list.add(Manifest.permission.READ_MEDIA_IMAGES)
         list.add(Manifest.permission.READ_MEDIA_VIDEO)
