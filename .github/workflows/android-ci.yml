@@ -31,11 +31,11 @@ permissions:
 # menunggu run sebelumnya akibat penguncian workflow.
 # GitHub tetap dapat mengantrekan job jika kapasitas runner akun sedang penuh.
 # Skip manual: pilih input skip_* saat workflow_dispatch.
-# Skip otomatis opsional melalui pesan commit: [skip build], [skip tests], [skip lint].
+# Penanda skip hanya dibaca dari pesan commit pada event push (bukan isi payload lain).
 
 jobs:
   build:
-    if: ${{ !inputs.skip_build && !contains(toJSON(github.event), '[skip build]') }}
+    if: ${{ (github.event_name != 'workflow_dispatch' || inputs.skip_build != true) && (github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip build]')) }}
     name: Build signed release APK
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -106,7 +106,7 @@ jobs:
           retention-days: 30
 
   unit-test:
-    if: ${{ !inputs.skip_unit_test && !contains(toJSON(github.event), '[skip tests]') }}
+    if: ${{ (github.event_name != 'workflow_dispatch' || inputs.skip_unit_test != true) && (github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip tests]')) }}
     name: Android unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -154,7 +154,7 @@ jobs:
           retention-days: 14
 
   lint:
-    if: ${{ !inputs.skip_lint && !contains(toJSON(github.event), '[skip lint]') }}
+    if: ${{ (github.event_name != 'workflow_dispatch' || inputs.skip_lint != true) && (github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip lint]')) }}
     name: Android lint
     runs-on: ubuntu-latest
     timeout-minutes: 30
