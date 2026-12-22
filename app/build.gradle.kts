@@ -57,6 +57,11 @@ android {
         compose = true
     }
 
+    // Robolectric must receive the compiled Android resources in local unit tests.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
