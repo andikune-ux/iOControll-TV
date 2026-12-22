@@ -19,10 +19,10 @@ android {
 
     signingConfigs {
         create("stable") {
-            storeFile = rootProject.file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            storeFile = rootProject.file(providers.gradleProperty("signing.storeFile").get())
+            storePassword = providers.gradleProperty("signing.storePassword").get()
+            keyAlias = providers.gradleProperty("signing.keyAlias").get()
+            keyPassword = providers.gradleProperty("signing.keyPassword").get()
         }
     }
 
