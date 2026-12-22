@@ -43,8 +43,8 @@ jobs:
             echo "Build lama dilewati; rilis tidak akan diubah."
           fi
 
-      - name: Verify release APK build job succeeded
-        id: build-check
+      - name: Verify every required CI job succeeded
+        id: ci-check
         uses: actions/github-script@v7
         with:
           script: |
@@ -55,15 +55,26 @@ jobs:
               run_id: runId,
               per_page: 100
             });
-            const buildJob = data.jobs.find(job => job.name === "Build signed release APK");
-            const succeeded = buildJob?.conclusion === "success";
-            core.setOutput("build_succeeded", String(succeeded));
-            if (!succeeded) {
-              core.notice("Publikasi dilewati karena job build APK tidak berstatus success (mungkin sengaja di-skip).");
+            const requiredJobs = [
+              "Build signed release APK",
+              "Android unit tests",
+              "Android lint"
+            ];
+            const results = requiredJobs.map(name => {
+              const job = data.jobs.find(item => item.name === name);
+              return { name, conclusion: job?.conclusion ?? "missing" };
+            });
+            const allSucceeded = results.every(item => item.conclusion === "success");
+            core.setOutput("ci_validated", String(allSucceeded));
+            for (const item of results) {
+              core.info(`${item.name}: ${item.conclusion}`);
+            }
+            if (!allSucceeded) {
+              core.notice("Publikasi dilewati: semua job wajib harus benar-benar success. Status skipped, failure, cancelled, atau missing tidak memenuhi syarat.");
             }
 
       - name: Download APK from successful CI run
-        if: steps.build-check.outputs.build_succeeded == 'true'
+        if: steps.ci-check.outputs.ci_validated == 'true'
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -73,7 +84,7 @@ jobs:
           path: release-assets
 
       - name: Generate SHA-256 and publish GitHub Release
-        if: steps.preflight.outputs.is_current == 'true' && steps.build-check.outputs.build_succeeded == 'true'
+        if: steps.preflight.outputs.is_current == 'true' && steps.ci-check.outputs.ci_validated == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
@@ -99,7 +110,7 @@ jobs:
             sha256sum "$APK" >> release-assets/SHA256SUMS.txt
           done
 
-          NOTES="APK iOControll-TV dari Android CI yang berhasil. Build #${RUN_NUMBER}. Commit: ${HEAD_SHA}. Build, unit test, dan Android lint telah lolos."
+          NOTES="APK iOControll-TV dari Android CI yang tervalidasi. Build #${RUN_NUMBER}. Commit: ${HEAD_SHA}. Build, unit test, dan Android lint seluruhnya berstatus success."
           gh release create "$TAG" "${APKS[@]}" \
             "release-assets/SHA256SUMS.txt#SHA256SUMS.txt" \
             --target "$HEAD_SHA" \
