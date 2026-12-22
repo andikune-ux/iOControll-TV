@@ -57,13 +57,14 @@ import dev.andikuneiocontroll.ui.theme.TextSecondary
 fun AdbPairingDialog(
     tvName: String,
     defaultHost: String = "",
+    defaultPort: Int = 0,
     isSubmitting: Boolean = false,
     errorMessage: String = "",
     onPair: (host: String, port: Int, code: String) -> Unit,
     onCancel: () -> Unit
 ) {
     var hostInput by remember { mutableStateOf(defaultHost.ifBlank { "192.168." }) }
-    var portInput by remember { mutableStateOf("") }
+    var portInput by remember { mutableStateOf(defaultPort.takeIf { it > 0 }?.toString() ?: "") }
     var codeInput by remember { mutableStateOf("") }
     var localError by remember { mutableStateOf("") }
 
