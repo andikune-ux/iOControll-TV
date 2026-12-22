@@ -18,3 +18,6 @@
 -dontwarn org.apache.logging.log4j.**
 -dontwarn org.eclipse.jetty.npn.**
 -dontwarn reactor.blockhound.**
+
+# Conscrypt menyediakan provider TLS native untuk jalur ADB Wireless.
+-keep class org.conscrypt.** { *; }

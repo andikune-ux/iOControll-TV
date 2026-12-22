@@ -132,6 +132,8 @@ dependencies {
     implementation(libs.jmdns)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.libadb.android)
+    // TLS provider yang juga dipakai implementasi asli Aura untuk koneksi ADB Wireless.
+    implementation(libs.conscrypt.android)
     implementation(libs.bcprov.jdk18on)
     implementation(libs.bcpkix.jdk18on)
 
