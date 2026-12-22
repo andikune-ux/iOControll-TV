@@ -51,7 +51,7 @@ jobs:
                   )
                   deleted[name] += 1
                   print(f"DELETE {name} | {artifact_id} | {created_at}")
-          print()\n          print("Cleanup summary:")
+          print("Cleanup summary:")
           for name in sorted(set(kept) | set(deleted)):
               print(f"{name}: kept={kept[name]}, deleted={deleted[name]}")
           '
