@@ -12,16 +12,11 @@ coil = "2.7.0"
 media3 = "1.4.1"
 documentfile = "1.0.1"
 accompanistPermissions = "0.36.0"
-okhttp = "4.12.0"
-moshi = "1.15.1"
 room = "2.6.1"
 jmdns = "3.5.9"
 datastore = "1.1.1"
 ksp = "2.0.20-1.0.25"
-protobuf = "3.25.3"
-protobufPlugin = "0.9.4"
 libadb = "3.1.1"
-conscrypt = "2.5.3"
 bcprov = "1.78.1"
 junit = "4.13.2"
 androidxJunit = "1.2.1"
@@ -68,10 +63,6 @@ androidx-documentfile = { group = "androidx.documentfile", name = "documentfile"
 accompanist-permissions = { group = "com.google.accompanist", name = "accompanist-permissions", version.ref = "accompanistPermissions" }
 
 # ==== REMOTE TV — CORE ====
-okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
-okhttp-tls = { group = "com.squareup.okhttp3", name = "okhttp-tls", version.ref = "okhttp" }
-moshi = { group = "com.squareup.moshi", name = "moshi", version.ref = "moshi" }
-moshi-kotlin = { group = "com.squareup.moshi", name = "moshi-kotlin", version.ref = "moshi" }
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
@@ -79,9 +70,7 @@ jmdns = { group = "org.jmdns", name = "jmdns", version.ref = "jmdns" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
 
 # ==== REMOTE TV — PROTOKOL ====
-protobuf-javalite = { group = "com.google.protobuf", name = "protobuf-javalite", version.ref = "protobuf" }
 libadb-android = { group = "com.github.MuntashirAkon", name = "libadb-android", version.ref = "libadb" }
-conscrypt-android = { group = "org.conscrypt", name = "conscrypt-android", version.ref = "conscrypt" }
 bcprov-jdk18on = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bcprov" }
 bcpkix-jdk18on = { group = "org.bouncycastle", name = "bcpkix-jdk18on", version.ref = "bcprov" }
 
@@ -96,4 +85,3 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
-protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }
