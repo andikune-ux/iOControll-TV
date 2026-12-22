@@ -2,7 +2,7 @@ package io.konnecttv.ui
 
 import android.content.Intent
 import androidx.compose.ui.platform.LocalContext
-import com.gathin.auratvtools.mirror.MirrorActivity
+import dev.andikuneiocontroll.mirror.MirrorActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable

@@ -37,7 +37,7 @@ class AdbClient(context: Context) {
 
     private fun createManager(): IoControlAdbManager {
         val pair = loadOrCreateIdentity()
-        return AuraAdbManager(pair.first, pair.second)
+        return IoControlAdbManager(pair.first, pair.second)
     }
 
     private fun loadOrCreateIdentity(): Pair<PrivateKey, Certificate> {
@@ -118,7 +118,7 @@ class AdbClient(context: Context) {
         isConnected = false
     }
 
-    private class AuraAdbManager(
+    private class IoControlAdbManager(
         private val key: PrivateKey,
         private val cert: Certificate
     ) : AbsAdbConnectionManager() {
