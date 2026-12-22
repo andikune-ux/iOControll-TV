@@ -57,6 +57,7 @@ fun PermissionHandlerView(
     onAllGranted: () -> Unit
 ) {
     val context = LocalContext.current
+    var storagePermissionDenied by remember { mutableStateOf(false) }
     var hasManageStorage by remember {
         mutableStateOf(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -70,8 +71,28 @@ fun PermissionHandlerView(
     val multiplePermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
-        // Continue to app
-        onAllGranted()
+        // Storage is required for the file-transfer feature. Notification and Bluetooth
+        // permissions are optional and must not block access to the rest of the app.
+        val requiredStoragePermissions = if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+        ) {
+            buildList {
+                add(Manifest.permission.READ_EXTERNAL_STORAGE)
+                if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+                    add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                }
+            }
+        } else {
+            emptyList()
+        }
+        val missingStoragePermission = requiredStoragePermissions.any { results[it] != true }
+        if (missingStoragePermission) {
+            storagePermissionDenied = true
+        } else {
+            storagePermissionDenied = false
+            onAllGranted()
+        }
     }
 
     val manageStorageLauncher = rememberLauncherForActivityResult(
@@ -161,6 +182,16 @@ fun PermissionHandlerView(
                 )
 
                 Spacer(modifier = Modifier.height(28.dp))
+
+                if (storagePermissionDenied) {
+                    Text(
+                        text = "Izin penyimpanan belum diberikan. Berikan izin agar fitur transfer file dapat digunakan.",
+                        color = Color(0xFFFCA5A5),
+                        fontSize = 12.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
 
                 Button(
                     onClick = {
