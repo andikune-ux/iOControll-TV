@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.konnecttv.LAUNCHER_STEPS
 import io.konnecttv.LauncherSetup
-import io.konnecttv.TabBarClearance
+import dev.andikuneiocontroll.TabBarClearance
 import io.konnecttv.TvViewModel
 import io.konnecttv.data.SavedTv
 import kotlinx.coroutines.delay
