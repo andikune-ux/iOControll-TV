@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
+import io.konnecttv.Conn
+import io.konnecttv.TvViewModel
 import io.konnecttv.ui.AppsScreen
 import io.konnecttv.ui.Body
 import io.konnecttv.ui.BoostScreen
