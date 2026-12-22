@@ -47,7 +47,7 @@ object IconDump {
                 res.getDrawableForDensity(info.icon, DPI, null)!!.apply { setBounds(0, 0, SIZE, SIZE); draw(Canvas(bitmap)) }
                 ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
             }.onFailure { System.err.println("$pkg: $it") }.getOrNull()
-            println(pkg + "\\t" + label + "\\t" + png?.let { Base64.encodeToString(it, Base64.NO_WRAP) }.orEmpty())
+            println(pkg + "\t" + label + "\t" + png?.let { Base64.encodeToString(it, Base64.NO_WRAP) }.orEmpty())
         }.onFailure { System.err.println("$pkg: $it") }
         System.out.flush()
     }
