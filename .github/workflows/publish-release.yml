@@ -1,0 +1,88 @@
+name: Publish Release
+
+on:
+  workflow_run:
+    workflows: ["Android CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: iocontroll-tv-release-main
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish validated signed APK
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact successful commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+
+      - name: Verify build is still the latest main commit
+        id: preflight
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          CURRENT_MAIN_SHA="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$CURRENT_MAIN_SHA" = "$HEAD_SHA" ]; then
+            echo "is_current=true" >> "$GITHUB_OUTPUT"
+            echo "Build cocok dengan main terbaru."
+          else
+            echo "is_current=false" >> "$GITHUB_OUTPUT"
+            echo "Build lama dilewati; rilis tidak akan diubah."
+          fi
+
+      - name: Download APK from successful CI run
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: iocontroll-tv-release-apk
+          path: release-assets
+
+      - name: Generate SHA-256 and publish GitHub Release
+        if: steps.preflight.outputs.is_current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          CURRENT_MAIN_SHA="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$CURRENT_MAIN_SHA" != "$HEAD_SHA" ]; then
+            echo "Main berubah sebelum publikasi. Rilis dilewati."
+            exit 0
+          fi
+
+          mapfile -d '' APKS < <(find release-assets -type f -name '*.apk' -print0 | sort -z)
+          test "${#APKS[@]}" -gt 0
+
+          VERSION="$(sed -nE 's/.*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n1)"
+          test -n "$VERSION"
+          TAG="v${VERSION}-build.${RUN_NUMBER}"
+
+          : > release-assets/SHA256SUMS.txt
+          for APK in "${APKS[@]}"; do
+            sha256sum "$APK" >> release-assets/SHA256SUMS.txt
+          done
+
+          NOTES="APK iOControll-TV dari Android CI yang berhasil. Build #${RUN_NUMBER}. Commit: ${HEAD_SHA}. Build, unit test, dan Android lint telah lolos."
+          gh release create "$TAG" "${APKS[@]}" \
+            "release-assets/SHA256SUMS.txt#SHA256SUMS.txt" \
+            --target "$HEAD_SHA" \
+            --title "iOControll-TV ${VERSION} (Build #${RUN_NUMBER})" \
+            --latest \
+            --notes "$NOTES"
