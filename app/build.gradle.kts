@@ -21,6 +21,17 @@ android {
 
     }
 
+    // Sediakan APK terpisah untuk setiap arsitektur TV yang didukung.
+    // APK hasil split lebih kecil dan hanya memuat native library ABI terkait.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+    }
+
     signingConfigs {
         create("debugConfig") {
             storeFile = rootProject.file(providers.gradleProperty("signing.storeFile").get())
@@ -32,7 +43,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -112,7 +124,7 @@ dependencies {
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
 
-    // Ktor
+    // Ktor — dipertahankan untuk Wi-Fi file server
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.netty)
     implementation(libs.ktor.server.content.negotiation)
