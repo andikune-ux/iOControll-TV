@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andikuneiocontroll.TabBarClearance
 import io.konnecttv.TvViewModel
 import io.konnecttv.data.TvApp
+import io.konnecttv.update.ReleaseUpdaterCard
 
 private enum class Filter(val title: String) { Mine("Terpasang"), System("Sistem"), Off("Dinonaktifkan") }
 
@@ -63,6 +64,7 @@ fun AppsScreen(vm: TvViewModel) {
                     Text("${apps.size}", style = Small.copy(fontSize = 14.sp), modifier = Modifier.padding(bottom = 3.dp))
                 }
             }
+            item { ReleaseUpdaterCard() }
             item { Field(query, { query = it }, "Cari aplikasi…") }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
@@ -90,7 +92,6 @@ fun AppsScreen(vm: TvViewModel) {
 
         GlassSheet(selected != null, onDismiss = { selected = null }) {
             val app = selected ?: return@GlassSheet
-            // Destructive actions ask twice: the first tap arms, the second does it.
             var armed by remember(app) { mutableStateOf<String?>(null) }
             fun confirm(id: String, action: () -> Unit) {
                 if (armed == id) { action(); selected = null } else armed = id

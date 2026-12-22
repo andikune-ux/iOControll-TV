@@ -12,7 +12,8 @@ android {
         applicationId = "dev.andikuneiocontroll"
         minSdk = 23
         targetSdk = 34
-        versionCode = 4
+        // Setiap build CI memakai nomor run agar APK rilis dapat di-update lewat Android Package Installer.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 4
         versionName = "V1.00.004"
 
         vectorDrawables {
@@ -67,9 +68,9 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
-    // Robolectric must receive the compiled Android resources in local unit tests.
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
@@ -88,22 +89,16 @@ android {
             excludes += "/META-INF/ASL2.0"
             excludes += "/META-INF/*.kotlin_module"
             excludes += "/META-INF/io.netty.versions.properties"
-            // BouncyCastle Multi-Release JAR (bcprov/bcpkix/bcutil)
             excludes += "/META-INF/versions/**"
         }
     }
 }
 
-// ==========================================================
-// FIX DUPLICATE BOUNCY CASTLE
-// ==========================================================
 configurations.all {
     exclude(group = "org.bouncycastle", module = "bcprov-jdk15to18")
 }
 
-
 dependencies {
-    // AndroidX Core
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -111,7 +106,6 @@ dependencies {
     implementation(libs.haze)
     implementation(libs.androidx.activity.compose)
 
-    // Compose
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
@@ -121,38 +115,26 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     debugImplementation(libs.androidx.ui.tooling)
 
-    // Coroutines
     implementation(libs.kotlinx.coroutines.android)
 
-    // Ktor — dipertahankan untuk Wi-Fi file server
+    // Ktor dipertahankan untuk Wi-Fi file server.
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.netty)
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
 
-    // Media3
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
-
-    // Coil
     implementation(libs.coil.compose)
-
-    // DocumentFile
     implementation(libs.androidx.documentfile)
-
-    // Accompanist
     implementation(libs.accompanist.permissions)
 
-    // ==== REMOTE TV — CORE ====
     implementation(libs.jmdns)
     implementation(libs.androidx.datastore.preferences)
-
-    // ==== REMOTE TV — PROTOKOL ====
     implementation(libs.libadb.android)
     implementation(libs.bcprov.jdk18on)
     implementation(libs.bcpkix.jdk18on)
 
-    // ==== TESTING ====
     testImplementation(libs.junit)
     testImplementation(libs.androidx.junit)
     testImplementation(libs.androidx.core)
