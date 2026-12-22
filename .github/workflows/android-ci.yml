@@ -6,15 +6,36 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      skip_build:
+        description: "Lewati job build APK"
+        required: false
+        type: boolean
+        default: false
+      skip_unit_test:
+        description: "Lewati job unit test"
+        required: false
+        type: boolean
+        default: false
+      skip_lint:
+        description: "Lewati job Android lint"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-# Build, unit test, dan lint sengaja berjalan sebagai job independen/paralel.
-# Tidak ada concurrency global agar setiap push ke main tetap divalidasi.
+# Build, unit test, dan lint berjalan independen tanpa needs/dependency.
+# Tidak memakai concurrency group agar run baru tidak membatalkan atau
+# menunggu run sebelumnya akibat penguncian workflow.
+# GitHub tetap dapat mengantrekan job jika kapasitas runner akun sedang penuh.
+# Skip manual: pilih input skip_* saat workflow_dispatch.
+# Skip otomatis opsional melalui pesan commit: [skip build], [skip tests], [skip lint].
 
 jobs:
   build:
+    if: ${{ !inputs.skip_build && !contains(toJSON(github.event), '[skip build]') }}
     name: Build signed release APK
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -85,6 +106,7 @@ jobs:
           retention-days: 30
 
   unit-test:
+    if: ${{ !inputs.skip_unit_test && !contains(toJSON(github.event), '[skip tests]') }}
     name: Android unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -132,6 +154,7 @@ jobs:
           retention-days: 14
 
   lint:
+    if: ${{ !inputs.skip_lint && !contains(toJSON(github.event), '[skip lint]') }}
     name: Android lint
     runs-on: ubuntu-latest
     timeout-minutes: 30
