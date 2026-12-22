@@ -8,6 +8,7 @@ import android.content.res.AssetManager
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.util.DisplayMetrics
+import androidx.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
@@ -52,6 +53,7 @@ object IconDump {
     }
 
     /** A Context without being an app, the way scrcpy's server gets one. */
+    @SuppressLint("SoonBlockedPrivateApi")
     private fun systemContext(): Context {
         Looper.prepareMainLooper()
         val type = Class.forName("android.app.ActivityThread")
