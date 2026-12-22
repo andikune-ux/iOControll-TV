@@ -1,24 +1,13 @@
 package dev.andikuneiocontroll.data.local
 
-import androidx.room.Entity
-import androidx.room.PrimaryKey
-
-/**
- * Entity Room — menyimpan data TV yang sudah pernah di-pair/discovered.
- *
- * V2 (Update):
- * - Tambah field hasChromecast
- * - Tambah field firmwareVersion (opsional)
- */
-@Entity(tableName = "tv_devices")
+/** Persisted Android TV record compatible with Aura-style local JSON storage. */
 data class TvEntity(
-    @PrimaryKey
     val id: String,
     val deviceId: String,
     val customName: String = "",
     val originalName: String = "",
-    val brand: String = "UNKNOWN",
-    val protocol: String = "UNKNOWN",
+    val brand: String = "ANDROID_TV",
+    val protocol: String = "ADB_WIFI",
     val ipAddress: String,
     val port: Int = 0,
     val modelName: String = "",
@@ -35,45 +24,17 @@ data class TvEntity(
 }
 
 enum class TvBrandEnum {
-    ANDROID_TV,
-    GOOGLE_TV,
-    SAMSUNG,
-    LG,
-    ROKU,
-    PHILIPS,
-    VIZIO,
-    FIRE_TV,
-    APPLE_TV,
-    UNKNOWN;
-
+    ANDROID_TV, GOOGLE_TV, FIRE_TV, UNKNOWN;
     companion object {
-        fun fromString(value: String): TvBrandEnum {
-            return try {
-                valueOf(value.uppercase())
-            } catch (_: Exception) {
-                UNKNOWN
-            }
-        }
+        fun fromString(value: String): TvBrandEnum =
+            runCatching { valueOf(value.uppercase()) }.getOrDefault(UNKNOWN)
     }
 }
 
 enum class TvProtocolEnum {
-    ANDROID_TV_V2,
-    SAMSUNG_TIZEN,
-    LG_WEBOS,
-    ROKU_ECP,
-    PHILIPS_JOINTSPACE,
-    VIZIO_SMARTCAST,
-    ADB_WIFI,
-    UNKNOWN;
-
+    ADB_WIFI, UNKNOWN;
     companion object {
-        fun fromString(value: String): TvProtocolEnum {
-            return try {
-                valueOf(value.uppercase())
-            } catch (_: Exception) {
-                UNKNOWN
-            }
-        }
+        fun fromString(value: String): TvProtocolEnum =
+            runCatching { valueOf(value.uppercase()) }.getOrDefault(UNKNOWN)
     }
 }
