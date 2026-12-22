@@ -493,6 +493,7 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
         if (app.system) return@work say("System apps can only be turned off.")
         say(if (a.sh("pm uninstall ${app.pkg}").contains("Success")) "${app.label} uninstalled." else "Uninstall failed.")
         apps.value = readApps(a)
+        launchers.value = readLaunchers(a)
     }
 
     fun installApk(uri: Uri) = work { a ->
