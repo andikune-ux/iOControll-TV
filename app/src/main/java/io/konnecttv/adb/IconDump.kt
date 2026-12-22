@@ -36,7 +36,7 @@ object IconDump {
             val add = AssetManager::class.java.getMethod("addAssetPath", String::class.java)
             (listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()).forEach { add.invoke(assets, it) }
             val metrics = DisplayMetrics().apply { setToDefaults(); densityDpi = DPI; density = DPI / 160f }
-            val config = Configuration().apply { densityDpi = DPI; setLocale(Locale.getDefault()) }
+            val config = Configuration().apply { densityDpi = DPI; @Suppress("DEPRECATION") run { locale = Locale.getDefault() } }
             @Suppress("DEPRECATION")
             val res = Resources(assets, metrics, config)
             val label = (info.nonLocalizedLabel ?: info.labelRes.takeIf { it != 0 }?.let { runCatching { res.getText(it) }.getOrNull() })
