@@ -5,8 +5,16 @@
 -keep class io.ktor.server.netty.EngineMain { *; }
 -keep class io.ktor.server.netty.NettyApplicationEngine { *; }
 
-# BouncyCastle dipakai oleh jalur kriptografi ADB; jangan keluarkan peringatan
-# untuk kelas opsional yang tidak tersedia pada seluruh varian runtime.
+# BouncyCastle dipakai oleh jalur kriptografi ADB.
 -dontwarn org.bouncycastle.**
 -dontwarn javax.naming.**
 -dontwarn org.slf4j.**
+
+# Kelas berikut adalah integrasi opsional Netty/Ktor untuk JVM/server,
+# bukan dependensi runtime wajib pada Android.
+-dontwarn io.netty.internal.tcnative.**
+-dontwarn java.lang.management.**
+-dontwarn org.apache.log4j.**
+-dontwarn org.apache.logging.log4j.**
+-dontwarn org.eclipse.jetty.npn.**
+-dontwarn reactor.blockhound.**
