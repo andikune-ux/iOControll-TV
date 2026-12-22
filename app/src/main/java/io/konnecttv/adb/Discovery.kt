@@ -1,10 +1,12 @@
 package io.konnecttv.adb
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.ext.SdkExtensions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -71,7 +73,13 @@ private fun getSubnetPrefixes(context: Context): List<String> {
  * Finds Android TVs over mDNS AND parallel port 5555 probe.
  * Classic ADB debugging on port 5555 doesn't announce mDNS, so we probe the subnet directly.
  */
+@SuppressLint("NewApi")
 fun discoverTvs(context: Context): Flow<List<FoundTv>> = callbackFlow {
+    // ServiceInfoCallback is available on Android 14 only from T Extensions SDK 7.
+    // Android 15+ includes the API in the platform release.
+    val supportsServiceInfoCallback = Build.VERSION.SDK_INT > 34 ||
+        (Build.VERSION.SDK_INT == 34 &&
+            SdkExtensions.getExtensionVersion(Build.VERSION_CODES.UPSIDE_DOWN_CAKE) >= 7)
     val nsd = context.getSystemService(NsdManager::class.java)
     // NSD drops multicast packets unless the app holds this lock.
     val lock = context.getSystemService(WifiManager::class.java).createMulticastLock("konnecttv").apply { acquire() }
@@ -123,7 +131,7 @@ fun discoverTvs(context: Context): Flow<List<FoundTv>> = callbackFlow {
         object : NsdManager.DiscoveryListener {
             override fun onServiceFound(info: NsdServiceInfo) {
                 if (isClosedForSend) return
-                if (Build.VERSION.SDK_INT < 34) {
+                if (!supportsServiceInfoCallback) {
                     synchronized(queue) { queue += type to info }
                     resolveNext()
                     return
@@ -173,7 +181,7 @@ fun discoverTvs(context: Context): Flow<List<FoundTv>> = callbackFlow {
     awaitClose {
         scanJob.cancel()
         listeners.forEach { runCatching { nsd.stopServiceDiscovery(it) } }
-        if (Build.VERSION.SDK_INT >= 34) {
+        if (supportsServiceInfoCallback) {
             synchronized(callbacks) { callbacks.forEach { runCatching { nsd.unregisterServiceInfoCallback(it) } } }
         }
         lock.release()
