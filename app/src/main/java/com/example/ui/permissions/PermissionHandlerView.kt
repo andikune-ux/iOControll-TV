@@ -75,7 +75,7 @@ fun PermissionHandlerView(
         // permissions are optional and must not block access to the rest of the app.
         val requiredStoragePermissions = if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.R
         ) {
             buildList {
                 add(Manifest.permission.READ_EXTERNAL_STORAGE)
@@ -233,7 +233,7 @@ private fun requestRemainingPermissions(launcher: androidx.activity.result.Activ
 
     // Android 6–12L use the legacy runtime storage permission model.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.R
     ) {
         list.add(Manifest.permission.READ_EXTERNAL_STORAGE)
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
