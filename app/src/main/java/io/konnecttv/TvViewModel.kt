@@ -373,7 +373,44 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
         return jar
     }
 
-NaN(a: Adb): Memory {
+    private fun readApps(a: Adb): List<TvApp> {
+        val out = a.sh("pm list packages; echo ---; pm list packages -s; echo ---; pm list packages -d").split("---")
+        fun pkgs(i: Int) = out.getOrElse(i) { "" }.lines().map { it.removePrefix("package:").trim() }.filter { it.isNotEmpty() }.toSet()
+        val system = pkgs(1)
+        val disabled = pkgs(2)
+        return pkgs(0).map { TvApp(it, label(it), it in system, it in disabled) }.sortedBy { it.label.lowercase() }
+    }
+
+    /** Lists installed, enabled activities registered for MAIN + HOME. */
+    private fun readLaunchers(a: Adb): List<TvLauncher> {
+        val args = "-a android.intent.action.MAIN -c android.intent.category.HOME"
+        val pattern = Regex("([A-Za-z0-9_.$]+/[A-Za-z0-9_.$]+)")
+        val query = listOf(
+            "cmd package query-activities --brief --user 0 $args",
+            "pm query-activities --brief $args",
+            "cmd package query-activities --brief $args",
+        ).asSequence().mapNotNull { runCatching { a.sh(it) }.getOrNull() }
+            .firstOrNull { pattern.containsMatchIn(it) }.orEmpty()
+        val components = pattern.findAll(query).map { it.groupValues[1] }.toMutableSet()
+        val resolved = listOf(
+            "cmd package resolve-activity --brief --user 0 $args",
+            "cmd package resolve-activity --brief $args",
+            "pm resolve-activity --brief $args",
+        ).asSequence().mapNotNull { runCatching { a.sh(it) }.getOrNull() }
+            .firstOrNull { pattern.containsMatchIn(it) }.orEmpty()
+        val active = pattern.find(resolved)?.groupValues?.get(1)
+        if (components.isEmpty() && active != null) components += active
+        val installed = apps.value.associateBy { it.pkg }
+        return components.mapNotNull { component ->
+            val pkg = component.substringBefore('/')
+            val app = installed[pkg] ?: return@mapNotNull null
+            TvLauncher(pkg, component, app.label, app.system, component == active)
+        }.distinctBy { it.component }
+            .sortedWith(compareByDescending<TvLauncher> { it.isDefault }.thenBy { it.label.lowercase() })
+    }
+
+    private fun readMemory(a: Adb): Memory {
+
         val info = a.sh("cat /proc/meminfo").lines().associate { line ->
             line.substringBefore(':') to (line.substringAfter(':').trim().substringBefore(' ').toLongOrNull() ?: 0L)
         }
