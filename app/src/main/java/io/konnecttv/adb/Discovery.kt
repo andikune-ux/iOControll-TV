@@ -126,7 +126,7 @@ fun discoverTvs(context: Context): Flow<List<FoundTv>> = callbackFlow {
         })
     }
 
-    val callbacks = mutableListOf<NsdManager.ServiceInfoCallback>()
+    val callbacks = mutableListOf<Api34NsdServiceInfoCallback>()
     val listeners = listOf(REMOTE, PAIR, CONNECT).map { type ->
         object : NsdManager.DiscoveryListener {
             override fun onServiceFound(info: NsdServiceInfo) {
@@ -136,14 +136,11 @@ fun discoverTvs(context: Context): Flow<List<FoundTv>> = callbackFlow {
                     resolveNext()
                     return
                 }
-                val cb = object : NsdManager.ServiceInfoCallback {
-                    override fun onServiceUpdated(resolved: NsdServiceInfo) = merge(type, resolved)
-                    override fun onServiceInfoCallbackRegistrationFailed(code: Int) {}
-                    override fun onServiceLost() {}
-                    override fun onServiceInfoCallbackUnregistered() {}
+                val cb = Api34NsdServiceInfoCallback(nsd, info, executor) { resolved ->
+                    merge(type, resolved)
                 }
                 synchronized(callbacks) { callbacks += cb }
-                nsd.registerServiceInfoCallback(info, executor, cb)
+                cb.register()
             }
             override fun onServiceLost(info: NsdServiceInfo) {}
             override fun onDiscoveryStarted(type: String) {}
@@ -182,7 +179,7 @@ fun discoverTvs(context: Context): Flow<List<FoundTv>> = callbackFlow {
         scanJob.cancel()
         listeners.forEach { runCatching { nsd.stopServiceDiscovery(it) } }
         if (supportsServiceInfoCallback) {
-            synchronized(callbacks) { callbacks.forEach { runCatching { nsd.unregisterServiceInfoCallback(it) } } }
+            synchronized(callbacks) { callbacks.forEach { runCatching { it.unregister() } } }
         }
         lock.release()
     }
