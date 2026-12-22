@@ -63,9 +63,9 @@ object AppKnowledge {
         "9. KERJAKAN PER KATEGORI FILE",
         "",
         "STATUS PROJECT V1.00.005:",
-        "- Android TV Remote v2 selesai diimplementasi manual (10 file baru)",
+        "- Remote TV memakai ADB Wireless dengan pairing Wireless Debugging",
         "- Pakai SPAKE2 (Ed25519) + protobuf + TLS self-signed",
-        "- Cukup PIN 6 digit dari TV (seperti Zank Remote)",
+        "- Pairing memakai PIN 6 digit dan sertifikat ADB tersimpan lokal",
         "- TIDAK perlu Developer Mode di TV",
         "- BELUM DI-BUILD TEST — tunggu user info",
         "",
@@ -185,18 +185,18 @@ object AppKnowledge {
         "│   ├── controller/RemoteController.kt",
         "│   ├── discovery/ (mDNS + SSDP + TV filter)",
         "│   └── protocol/",
-        "│       ├── TvProtocol.kt + ProtocolDetector.kt",
-        "│       ├── adb/ (AdbProtocol, AdbCrypto, AdbClient, AdbTvClient, AdbPairing)",
-        "│       ├── androidtv/",
-        "│       │   ├── TlsHelper.kt              (BARU v1.00.005)",
-        "│       │   ├── Spake2.kt                 (BARU v1.00.005)",
-        "│       │   ├── AndroidTvPairingClient.kt (BARU v1.00.005)",
-        "│       │   └── AndroidTvRemoteClient.kt  (BARU v1.00.005)",
-        "│       ├── roku/RokuEcpClient.kt",
-        "│       ├── samsung/SamsungTizenClient.kt",
-        "│       ├── lg/LgWebOsClient.kt",
-        "│       ├── philips/PhilipsClient.kt",
-        "│       └── vizio/VizioClient.kt",
+        "│       ├── TvProtocol.kt",
+        "│       └── adb/ (AdbClient, AdbTvClient, AdbPairing)",
+
+
+
+
+
+
+
+
+
+
         "├── server/ (WifiFileServerService, WifiHttpServer, DiscoveryManager)",
         "├── ui/",
         "│   ├── MainScreen.kt",
@@ -224,17 +224,17 @@ object AppKnowledge {
         "3. Copy, Move, Rename, Delete, Compress, Extract",
         "4. Auto-play video, Image viewer, Vault, Disk Map",
         "",
-        "=== REMOTE TV (7 PROTOKOL) ===",
-        "1. Android TV Remote v2 (PORT 6466/6467) — UTAMA",
-        "   - Pakai SPAKE2 + protobuf + TLS self-signed",
-        "   - Cukup PIN 6 digit dari TV",
-        "   - TIDAK perlu Developer Mode di TV",
-        "2. ADB Wireless Debugging (PORT 5555) — fallback",
-        "3. Roku ECP (PORT 8060)",
-        "4. Samsung Tizen (PORT 8001/8002)",
-        "5. LG webOS SSAP (PORT 3000/3001)",
-        "6. Philips JointSpace (PORT 1925/1926)",
-        "7. Vizio SmartCast (PORT 9000)",
+        "=== REMOTE TV (ADB WIRELESS) ===",
+        "1. ADB Wireless Debugging — koneksi utama",
+        "   - Memakai pairing PIN dan sertifikat ADB lokal",
+        "   - PIN pairing 6 digit dari menu Wireless Debugging TV",
+        "   - Wireless Debugging harus diaktifkan pada TV",
+
+
+
+
+
+
         "",
         "=== UI REMOTE (5 MODE) ===",
         "1. D-Pad (default)",
@@ -420,7 +420,7 @@ object AppKnowledge {
     // ==========================================================
     val SETTINGS_MENU: List<String> = listOf(
         "1. Server WiFi (Transfer File)",
-        "2. Remote TV (7 Protokol + v2 PIN Pairing)",
+        "2. Remote TV (ADB Wireless)",
         "3. Pengaturan Remote (haptic, sound, sensitivitas, ukuran tombol)",
         "4. Backup Aman",
         "5. Tentang Aplikasi"
