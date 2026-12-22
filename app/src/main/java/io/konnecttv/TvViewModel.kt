@@ -38,6 +38,7 @@ import java.util.zip.ZipOutputStream
 
 sealed interface Conn {
     data object Off : Conn
+    data object Browse : Conn
     data class Busy(val text: String) : Conn
     data class On(val tv: SavedTv) : Conn
 }
@@ -157,6 +158,13 @@ class TvViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun say(text: String) { message.value = text }
+
+    /** Open the app menus without requiring a TV connection. */
+    fun browseWithoutTv() {
+        cancelConnect()
+        _conn.value = Conn.Browse
+        say("Mode jelajah aktif. Hubungkan TV untuk menggunakan kontrol.")
+    }
 
     // ---------- connection ----------
 
