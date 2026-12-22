@@ -124,6 +124,7 @@ fun ConnectScreen(vm: TvViewModel, busyText: String?) {
 
             item { Spacer(Modifier.height(4.dp)) }
             item { SecondaryButton("Masukkan alamat IP manual") { manual = true } }
+            item { SecondaryButton("Nanti") { vm.browseWithoutTv() } }
             item {
                 Text(
                     "Pertama kali? Di TV: Pengaturan › Preferensi Perangkat › Tentang › ketuk Build 7 kali. " +
