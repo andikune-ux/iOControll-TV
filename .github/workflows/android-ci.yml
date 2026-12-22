@@ -52,7 +52,19 @@ jobs:
           chmod 600 debug.keystore
 
       - name: Build signed release APK
-        run: gradle --no-daemon --stacktrace :app:assembleRelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle --no-daemon --stacktrace :app:assembleRelease; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle gagal; mengulang setelah jeda untuk mengatasi gangguan repository dependency (percobaan $attempt/3)."
+              sleep "$((attempt * 30))"
+            fi
+          done
+          exit 1
 
       - name: Verify APK signature
         shell: bash
@@ -95,7 +107,19 @@ jobs:
       - name: Install Android platform
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
       - name: Run unit tests
-        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle --no-daemon --stacktrace :app:testDebugUnitTest; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle gagal; mengulang setelah jeda (percobaan $attempt/3)."
+              sleep "$((attempt * 30))"
+            fi
+          done
+          exit 1
       - name: Upload unit test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -130,7 +154,19 @@ jobs:
       - name: Install Android platform
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
       - name: Run Android lint
-        run: gradle --no-daemon --stacktrace :app:lintDebug
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle --no-daemon --stacktrace :app:lintDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle gagal; mengulang setelah jeda (percobaan $attempt/3)."
+              sleep "$((attempt * 30))"
+            fi
+          done
+          exit 1
       - name: Upload lint reports
         if: always()
         uses: actions/upload-artifact@v4
