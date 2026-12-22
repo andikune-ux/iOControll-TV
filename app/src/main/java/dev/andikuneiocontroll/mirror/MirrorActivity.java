@@ -684,6 +684,7 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         MediaCodec codec = null;
         AdbStream serverStream = null;
         AdbStream videoStream = null;
+        InputStream videoInput = null;
         boolean decodedAnyFrame = false;
 
         try {
@@ -697,7 +698,10 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
                     InputStream candIn = candidate.openInputStream();
                     int dummy = candIn.read();
                     if (dummy >= 0) {
+                        // Keep the same input stream: it already consumed scrcpy's one-byte
+                        // tunnel handshake. Re-opening it can reset/lose buffered protocol bytes.
                         videoStream = candidate;
+                        videoInput = candIn;
                         activeVideoStream = videoStream;
                         break;
                     }
@@ -710,7 +714,8 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
                 return false;
             }
 
-            InputStream in = videoStream.openInputStream();
+            InputStream in = videoInput;
+            if (in == null) return false;
 
             // Read 12-byte codec meta: [4B codec_id][4B width][4B height]
             byte[] meta = new byte[12];
@@ -943,18 +948,25 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
     }
 
     private static void feedCodec(MediaCodec codec, byte[] data, int offset, int size, long ptsUs, int flags) {
-        int inIndex = codec.dequeueInputBuffer(10000);
-        if (inIndex >= 0) {
-            ByteBuffer buf = codec.getInputBuffer(inIndex);
-            if (buf != null) {
-                buf.clear();
-                if (size <= buf.capacity()) {
-                    buf.put(data, offset, size);
-                    codec.queueInputBuffer(inIndex, 0, size, ptsUs, flags);
-                } else {
-                    codec.queueInputBuffer(inIndex, 0, 0, ptsUs, 0);
-                }
-            }
+        // Never discard a video packet just because the decoder is briefly busy. Dropping
+        // compressed H.264 packets breaks reference frames and appears as frozen/jumpy video.
+        int inIndex = -1;
+        long deadline = System.nanoTime() + 1_000_000_000L;
+        while (inIndex < 0 && System.nanoTime() < deadline) {
+            inIndex = codec.dequeueInputBuffer(10_000);
+        }
+        if (inIndex < 0) return;
+        ByteBuffer buf = codec.getInputBuffer(inIndex);
+        if (buf == null) {
+            codec.queueInputBuffer(inIndex, 0, 0, ptsUs, 0);
+            return;
+        }
+        buf.clear();
+        if (size <= buf.capacity()) {
+            buf.put(data, offset, size);
+            codec.queueInputBuffer(inIndex, 0, size, ptsUs, flags);
+        } else {
+            codec.queueInputBuffer(inIndex, 0, 0, ptsUs, 0);
         }
     }
 
