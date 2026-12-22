@@ -21,3 +21,6 @@
 
 # Conscrypt menyediakan provider TLS native untuk jalur ADB Wireless.
 -keep class org.conscrypt.** { *; }
+
+# Dipanggil melalui app_process di TV; harus dipertahankan oleh R8 seperti Aura TV Tools.
+-keep class io.konnecttv.adb.IconDump { public static void main(java.lang.String[]); }
