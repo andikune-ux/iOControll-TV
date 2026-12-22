@@ -36,7 +36,7 @@ object TvFilter {
 
         // Cek 4: deviceId mengandung Android ID HP?
         val myAndroidId = getAndroidId(context)
-        if (tv.deviceId.contains(myAndroidId)) return true
+        if (myAndroidId.isNotBlank() && tv.deviceId.contains(myAndroidId)) return true
 
         return false
     }
