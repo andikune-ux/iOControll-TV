@@ -236,7 +236,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                 // Panah D-Pad
                                 IconButton(
                                     onClick = {
-                                        viewModel.remoteClient.sendCommand("DPAD_RIGHT")
+                                        viewModel.sendTvCommand("DPAD_RIGHT")
                                         Toast.makeText(context, "Navigasi D-Pad", Toast.LENGTH_SHORT).show()
                                     }
                                 ) {
