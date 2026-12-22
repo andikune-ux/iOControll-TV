@@ -49,6 +49,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import io.konnecttv.Conn
 import io.konnecttv.TvViewModel
+import io.konnecttv.data.SavedTv
 import io.konnecttv.ui.AppsScreen
 import io.konnecttv.ui.Body
 import io.konnecttv.ui.BoostScreen
@@ -104,22 +105,24 @@ private fun Root(vm: TvViewModel) {
     val pager = rememberPagerState { Tab.entries.size }
     val scope = rememberCoroutineScope()
     val message by vm.message.collectAsStateWithLifecycle()
+    val previewTv = remember { SavedTv("preview", "Pratinjau", "", 0) }
+    val screenTv = (conn as? Conn.On)?.tv ?: previewTv
 
     Box(Modifier.fillMaxSize().background(C.Bg)) {
         Box(Modifier.fillMaxSize().hazeSource(LocalHaze.current).statusBarsPadding()) {
             when (val c = conn) {
-                is Conn.On -> HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                is Conn.On, Conn.Browse -> HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
                     when (Tab.entries[page]) {
-                        Tab.Remote -> RemoteScreen(vm, c.tv)
+                        Tab.Remote -> RemoteScreen(vm, screenTv)
                         Tab.Apps -> AppsScreen(vm)
                         Tab.Detox -> DetoxScreen(vm)
-                        Tab.Boost -> BoostScreen(vm, c.tv)
+                        Tab.Boost -> BoostScreen(vm, screenTv)
                     }
                 }
                 else -> ConnectScreen(vm, (c as? Conn.Busy)?.text)
             }
         }
-        if (conn is Conn.On) TabBar(Tab.entries[pager.currentPage], Modifier.align(Alignment.BottomCenter)) {
+        if (conn is Conn.On || conn is Conn.Browse) TabBar(Tab.entries[pager.currentPage], Modifier.align(Alignment.BottomCenter)) {
             scope.launch { pager.animateScrollToPage(it.ordinal) }
         }
         SheetOverlay(LocalSheetHost.current)
