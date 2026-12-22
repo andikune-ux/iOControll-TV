@@ -29,7 +29,7 @@ class AdbClient(context: Context) {
     private val appContext = context.applicationContext
     private val keyFile = File(appContext.filesDir, "adb.key")
     private val certFile = File(appContext.filesDir, "adb.crt")
-    private val manager = createManager()
+    private var manager = createManager()
     @Volatile var isConnected: Boolean = false
         private set
     @Volatile var lastError: String = ""
@@ -82,6 +82,7 @@ class AdbClient(context: Context) {
         try {
             if (tlsPort !in 1..65535) return@withContext false to "Port TLS tidak valid."
             disconnectInternal()
+            manager = createManager()
             if (!manager.connect(host, tlsPort)) {
                 lastError = "Koneksi ADB Wireless ditolak TV."
                 return@withContext false to lastError
