@@ -53,7 +53,7 @@ jobs:
           ICON_URL="https://raw.githubusercontent.com/andikune-ux/icon/c61329cec36ec993b06e9df81eebc28d6420ca31/1797940969852.png"
           curl --fail --location --retry 3 "$ICON_URL" -o /tmp/iocontroll-launcher.png
           test "$(git hash-object /tmp/iocontroll-launcher.png)" = "9e9b4f8c73f9697be1e5e0c294b7721bacfac746"
-          cwebp -lossless -q 100 -m 6 /tmp/iocontroll-launcher.png -o app/src/main/res/drawable-nodpi/ic_launcher_art.webp
+          cwebp -lossless -q 100 -m 6 -resize 768 768 /tmp/iocontroll-launcher.png -o app/src/main/res/drawable-nodpi/ic_launcher_art.webp
           test -s app/src/main/res/drawable-nodpi/ic_launcher_art.webp
           ls -lh app/src/main/res/drawable-nodpi/ic_launcher_art.webp
 
