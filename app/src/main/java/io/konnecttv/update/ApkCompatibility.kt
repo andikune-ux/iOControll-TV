@@ -55,9 +55,10 @@ internal fun installedCertificateSha256(context: Context): String {
 }
 
 internal suspend fun readVerifiedText(rawUrl: String, expectedSha256: String): String = retryNetworkRequest {
+    var verifiedText: String? = null
     var current = rawUrl
     var redirects = 0
-    while (true) {
+    while (verifiedText == null) {
         val url = URL(current)
         require(url.protocol.equals("https", true) && (url.port == -1 || url.port == 443) && url.userInfo.isNullOrEmpty())
         require(url.host.lowercase() in setOf("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"))
@@ -90,11 +91,12 @@ internal suspend fun readVerifiedText(rawUrl: String, expectedSha256: String): S
             }
             val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
             check(digest.equals(expectedSha256, true)) { "Verifikasi metadata APK gagal." }
-            return@retryNetworkRequest bytes.toString(Charsets.UTF_8)
+            verifiedText = bytes.toString(Charsets.UTF_8)
         } finally {
             connection.disconnect()
         }
     }
+    verifiedText ?: error("Metadata APK tidak berhasil diverifikasi.")
 }
 
 internal data class DownloadedApk(val file: File, val label: String, val versionName: String, val minSdk: Int, val maxSdk: Int?, val abi: String, val sizeBytes: Long)
