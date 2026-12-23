@@ -90,7 +90,7 @@ internal suspend fun readVerifiedText(rawUrl: String, expectedSha256: String): S
             }
             val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
             check(digest.equals(expectedSha256, true)) { "Verifikasi metadata APK gagal." }
-            bytes.toString(Charsets.UTF_8)
+            return@retryNetworkRequest bytes.toString(Charsets.UTF_8)
         } finally {
             connection.disconnect()
         }
