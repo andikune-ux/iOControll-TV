@@ -201,7 +201,7 @@ internal object ReleaseUpdateManager {
         context: Context,
         info: ReleaseUpdateInfo,
         onProgress: suspend (Float) -> Unit,
-    ): File = withContext(Dispatchers.IO) {
+    ): File = retryNetworkRequest { withContext(Dispatchers.IO) {
         require(isTrustedAssetUrl(info.asset.url)) { "Alamat unduhan tidak tepercaya." }
         val directory = File(context.filesDir, "updates")
         if (!directory.exists() && !directory.mkdirs()) {
@@ -288,7 +288,7 @@ internal object ReleaseUpdateManager {
         } finally {
             activeConnection?.disconnect()
         }
-    }
+    } }
 
     private fun isTrustedAssetUrl(raw: String): Boolean {
         val url = runCatching { URL(raw) }.getOrNull() ?: return false
