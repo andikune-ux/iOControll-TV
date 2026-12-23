@@ -7,6 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
+import java.io.IOException
 import java.net.URL
 import java.security.MessageDigest
 
@@ -54,7 +55,7 @@ internal fun installedCertificateSha256(context: Context): String {
     return MessageDigest.getInstance("SHA-256").digest(certificate).joinToString("") { "%02x".format(it.toInt() and 0xff) }
 }
 
-internal fun readVerifiedText(rawUrl: String, expectedSha256: String): String {
+internal suspend fun readVerifiedText(rawUrl: String, expectedSha256: String): String = retryNetworkRequest {
     var current = rawUrl
     var redirects = 0
     while (true) {
