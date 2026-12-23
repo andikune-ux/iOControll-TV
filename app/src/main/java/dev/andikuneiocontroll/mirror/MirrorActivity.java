@@ -208,11 +208,12 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         LinearLayout sidebar = new LinearLayout(this);
         sidebar.setOrientation(LinearLayout.VERTICAL);
         sidebar.setGravity(Gravity.CENTER_HORIZONTAL);
-        sidebar.setPadding(dp(portrait ? 8 : 12), dp(portrait ? 4 : 10), dp(portrait ? 8 : 12), dp(portrait ? 6 : 12));
+        sidebar.setPadding(dp(portrait ? 10 : 12), dp(portrait ? 3 : 10), dp(portrait ? 10 : 12), dp(portrait ? 8 : 12));
         if (portrait) {
-            // Fill the remaining area so the spacer can anchor remote controls at the bottom.
-            sidebar.setLayoutParams(new ScrollView.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            // Measure the portrait sidebar directly in the root LinearLayout.
+            // This gives the spacer a real, bounded height and anchors the remote cluster.
+            sidebar.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         }
 
         // 1. Top Section: Mode, Screenshot, Close
@@ -266,7 +267,7 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
 
         // 2. Middle Section: Sleek D-PAD matching iOControll TV
         FrameLayout dpadContainer = new FrameLayout(this);
-        int dpadSize = dp(portrait ? 104 : 176);
+        int dpadSize = dp(portrait ? 96 : 176);
         LinearLayout.LayoutParams dpadLp = new LinearLayout.LayoutParams(dpadSize, dpadSize);
         dpadLp.gravity = Gravity.CENTER_HORIZONTAL;
         dpadLp.bottomMargin = dp(portrait ? 5 : 12);
@@ -281,7 +282,7 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         // Directional buttons around center
         TextView upBtn = createDpadArrowBtn("▲", KeyEvent.KEYCODE_DPAD_UP);
         FrameLayout.LayoutParams upLp = new FrameLayout.LayoutParams(
-                dp(portrait ? 40 : 54), dp(portrait ? 34 : 48), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+                dp(portrait ? 36 : 54), dp(portrait ? 30 : 48), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         dpadContainer.addView(upBtn, upLp);
 
         TextView downBtn = createDpadArrowBtn("▼", KeyEvent.KEYCODE_DPAD_DOWN);
@@ -291,7 +292,7 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
 
         TextView leftBtn = createDpadArrowBtn("◀", KeyEvent.KEYCODE_DPAD_LEFT);
         FrameLayout.LayoutParams leftLp = new FrameLayout.LayoutParams(
-                dp(portrait ? 34 : 48), dp(portrait ? 40 : 54), Gravity.START | Gravity.CENTER_VERTICAL);
+                dp(portrait ? 30 : 48), dp(portrait ? 36 : 54), Gravity.START | Gravity.CENTER_VERTICAL);
         dpadContainer.addView(leftBtn, leftLp);
 
         TextView rightBtn = createDpadArrowBtn("▶", KeyEvent.KEYCODE_DPAD_RIGHT);
@@ -317,7 +318,7 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
             sendAdbKey(KeyEvent.KEYCODE_DPAD_CENTER);
         });
         FrameLayout.LayoutParams okLp = new FrameLayout.LayoutParams(
-                dp(portrait ? 50 : 68), dp(portrait ? 50 : 68), Gravity.CENTER);
+                dp(portrait ? 44 : 68), dp(portrait ? 44 : 68), Gravity.CENTER);
         dpadContainer.addView(okBtn, okLp);
 
         sidebar.addView(dpadContainer);
@@ -337,8 +338,12 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         row2.addView(createSmallRemoteBtn("Vol +", KeyEvent.KEYCODE_VOLUME_UP, portrait), gridSmallLp(portrait));
         sidebar.addView(row2, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        sidebarScroll.addView(sidebar);
-        root.addView(sidebarScroll);
+        if (portrait) {
+            root.addView(sidebar);
+        } else {
+            sidebarScroll.addView(sidebar);
+            root.addView(sidebarScroll);
+        }
 
         setContentView(root);
     }
@@ -491,10 +496,10 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         TextView btn = new TextView(this);
         btn.setText(label);
         btn.setTextColor(COLOR_TEXT);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, compact ? 10f : 12f);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, compact ? 9f : 12f);
         btn.setTypeface(Typeface.DEFAULT_BOLD);
         btn.setGravity(Gravity.CENTER);
-        btn.setPadding(0, dp(compact ? 5 : 10), 0, dp(compact ? 5 : 10));
+        btn.setPadding(0, dp(compact ? 3 : 10), 0, dp(compact ? 3 : 10));
 
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(COLOR_CARD);
@@ -512,7 +517,7 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
 
     private LinearLayout.LayoutParams gridSmallLp(boolean compact) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        int margin = compact ? 1 : 2;
+        int margin = compact ? 3 : 2;
         lp.setMargins(dp(margin), dp(margin), dp(margin), dp(margin));
         return lp;
     }
