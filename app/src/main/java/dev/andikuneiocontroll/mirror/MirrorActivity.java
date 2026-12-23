@@ -137,10 +137,10 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         // -------------------------------------------------------------
         // LEFT: 16:9 Video Viewport (Full height, docked strictly left)
         // -------------------------------------------------------------
-        // Portrait mirroring keeps a real 9:16 viewport (phone-shaped), centered
-        // horizontally. Reserve room below for compact remote controls.
+        // Portrait mirroring uses as much screen width as possible while
+        // reserving a compact area below for remote controls. Keep the 9:16 ratio.
         final int portraitAvailableHeight = Math.max(
-                dp(240), getResources().getDisplayMetrics().heightPixels - dp(350));
+                dp(300), getResources().getDisplayMetrics().heightPixels - dp(220));
         final int portraitVideoWidth = Math.min(
                 getResources().getDisplayMetrics().widthPixels,
                 (portraitAvailableHeight * 9) / 16);
