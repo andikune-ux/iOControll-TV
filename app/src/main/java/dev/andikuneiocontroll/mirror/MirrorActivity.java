@@ -137,17 +137,19 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         // -------------------------------------------------------------
         // LEFT: 16:9 Video Viewport (Full height, docked strictly left)
         // -------------------------------------------------------------
+        final int portraitViewportHeight = Math.max(
+                dp(9) * 16 / 9,
+                getResources().getDisplayMetrics().heightPixels - dp(300));
         FrameLayout videoContainer = new FrameLayout(this) {
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 int totalH = MeasureSpec.getSize(heightMeasureSpec);
                 int totalW = MeasureSpec.getSize(widthMeasureSpec);
                 if (portrait) {
-                    // Portrait: video gets the full available width and keeps its true 16:9 ratio.
-                    // Do not cap it based on the remote panel height; the remote scrolls below it.
-                    int targetH = (totalW * 9) / 16;
+                    // The portrait viewport uses the available vertical space. The actual
+                    // video surface remains 16:9 and is centered, leaving black letterbox bars.
                     super.onMeasure(MeasureSpec.makeMeasureSpec(totalW, MeasureSpec.EXACTLY),
-                            MeasureSpec.makeMeasureSpec(targetH, MeasureSpec.EXACTLY));
+                            MeasureSpec.makeMeasureSpec(portraitViewportHeight, MeasureSpec.EXACTLY));
                 } else {
                     int targetW = (totalH * 16) / 9;
                     int maxVideoW = totalW - dp(220);
@@ -161,22 +163,30 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
 
         surfaceView = new SurfaceView(this);
         surfaceView.getHolder().addCallback(this);
-        videoContainer.addView(surfaceView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
-
         frameView = new ImageView(this);
         frameView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         frameView.setVisibility(View.GONE);
-        videoContainer.addView(frameView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+
+        if (portrait) {
+            // Keep both rendering paths and touch coordinates inside the same true 16:9 area.
+            int videoHeight = (getResources().getDisplayMetrics().widthPixels * 9) / 16;
+            FrameLayout.LayoutParams videoLp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, videoHeight, Gravity.CENTER);
+            videoContainer.addView(surfaceView, videoLp);
+            videoContainer.addView(frameView, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, videoHeight, Gravity.CENTER));
+        } else {
+            videoContainer.addView(surfaceView, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            videoContainer.addView(frameView, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
         surfaceView.setOnTouchListener((v, event) -> handleVideoTouch(v, event));
         frameView.setOnTouchListener((v, event) -> handleVideoTouch(v, event));
 
         if (portrait) {
             root.addView(videoContainer, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    ViewGroup.LayoutParams.MATCH_PARENT, portraitViewportHeight));
         } else {
             root.addView(videoContainer, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
