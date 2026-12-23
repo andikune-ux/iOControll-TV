@@ -7,7 +7,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
-import java.io.IOException
 import java.net.URL
 import java.security.MessageDigest
 
@@ -91,7 +90,7 @@ internal suspend fun readVerifiedText(rawUrl: String, expectedSha256: String): S
             }
             val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
             check(digest.equals(expectedSha256, true)) { "Verifikasi metadata APK gagal." }
-            return bytes.toString(Charsets.UTF_8)
+            bytes.toString(Charsets.UTF_8)
         } finally {
             connection.disconnect()
         }
