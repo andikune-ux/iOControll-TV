@@ -53,13 +53,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.net.URL
 import java.security.MessageDigest
 
@@ -103,34 +107,58 @@ internal fun selectCompatibleAsset(assets: List<ReleaseAsset>, sdkInt: Int, supp
     }
 }
 
+
+/**
+ * Mengulang permintaan jaringan yang gagal karena gangguan I/O sementara.
+ * Kesalahan HTTP, validasi, dan kesalahan data tidak diulang.
+ */
+internal suspend fun <T> retryNetworkRequest(block: suspend () -> T): T {
+    val backoffMs = longArrayOf(700L, 1_500L, 3_000L)
+    var attempt = 0
+    while (true) {
+        try {
+            return block()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: IOException) {
+            if (attempt >= backoffMs.size) throw error
+            // Socket reset/timeout dan I/O sementara diberi kesempatan pulih.
+            delay(backoffMs[attempt])
+            attempt++
+        }
+    }
+}
+
 internal object ReleaseUpdateManager {
     private const val RELEASE_URL = "https://api.github.com/repos/andikune-ux/iOControll-TV/releases/latest"
     private const val TRUSTED_ASSET_PREFIX = "/andikune-ux/iOControll-TV/releases/download/"
     private const val MAX_APK_BYTES = 300L * 1024L * 1024L
 
     suspend fun checkForUpdate(context: Context): ReleaseUpdateInfo? = withContext(Dispatchers.IO) {
-        val connection = (URL(RELEASE_URL).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 12_000
-            readTimeout = 15_000
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-            setRequestProperty("User-Agent", "iOControll-TV-Android")
-        }
-        val release = try {
-            val code = connection.responseCode
-            if (code != HttpURLConnection.HTTP_OK) {
-                throw IllegalStateException(
-                    when (code) {
-                        403 -> "GitHub membatasi permintaan sementara. Coba beberapa saat lagi."
-                        404 -> "Rilis iOControll belum ditemukan."
-                        else -> "GitHub mengembalikan HTTP $code."
-                    }
-                )
+        val release = retryNetworkRequest {
+            val connection = (URL(RELEASE_URL).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 12_000
+                readTimeout = 15_000
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+                setRequestProperty("User-Agent", "iOControll-TV-Android")
             }
-            JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-        } finally {
-            connection.disconnect()
+            try {
+                val code = connection.responseCode
+                if (code != HttpURLConnection.HTTP_OK) {
+                    throw IllegalStateException(
+                        when (code) {
+                            403 -> "GitHub membatasi permintaan sementara. Coba beberapa saat lagi."
+                            404 -> "Rilis iOControll belum ditemukan."
+                            else -> "GitHub mengembalikan HTTP $code."
+                        }
+                    )
+                }
+                JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            } finally {
+                connection.disconnect()
+            }
         }
 
         require(!release.optBoolean("draft") && !release.optBoolean("prerelease")) {
@@ -411,7 +439,12 @@ fun ReleaseUpdaterCard() {
                     }
                 } catch (error: Exception) {
                     checkFailed = true
-                    checkMessage = error.message ?: "Gagal memeriksa rilis GitHub."
+                    checkMessage = when (error) {
+                        is SocketException -> "Koneksi ke GitHub terputus saat memeriksa pembaruan. Periksa internet lalu coba lagi."
+                        is SocketTimeoutException -> "Koneksi ke GitHub terlalu lambat atau terputus. Periksa internet lalu coba lagi."
+                        is IOException -> "Gangguan jaringan saat menghubungi GitHub. Periksa internet lalu coba lagi."
+                        else -> error.message ?: "Gagal memeriksa rilis GitHub."
+                    }
                 } finally {
                     isChecking = false
                 }
