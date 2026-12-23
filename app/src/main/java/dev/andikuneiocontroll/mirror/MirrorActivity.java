@@ -137,8 +137,10 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         // -------------------------------------------------------------
         // LEFT: 16:9 Video Viewport (Full height, docked strictly left)
         // -------------------------------------------------------------
+        final int portraitVideoHeight =
+                (getResources().getDisplayMetrics().widthPixels * 9) / 16;
         final int portraitViewportHeight = Math.max(
-                dp(9) * 16 / 9,
+                portraitVideoHeight,
                 getResources().getDisplayMetrics().heightPixels - dp(300));
         FrameLayout videoContainer = new FrameLayout(this) {
             @Override
@@ -169,12 +171,11 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
 
         if (portrait) {
             // Keep both rendering paths and touch coordinates inside the same true 16:9 area.
-            int videoHeight = (getResources().getDisplayMetrics().widthPixels * 9) / 16;
             FrameLayout.LayoutParams videoLp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, videoHeight, Gravity.CENTER);
+                    ViewGroup.LayoutParams.MATCH_PARENT, portraitVideoHeight, Gravity.CENTER);
             videoContainer.addView(surfaceView, videoLp);
             videoContainer.addView(frameView, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, videoHeight, Gravity.CENTER));
+                    ViewGroup.LayoutParams.MATCH_PARENT, portraitVideoHeight, Gravity.CENTER));
         } else {
             videoContainer.addView(surfaceView, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
