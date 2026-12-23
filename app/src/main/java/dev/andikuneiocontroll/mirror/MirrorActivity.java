@@ -137,19 +137,23 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         // -------------------------------------------------------------
         // LEFT: 16:9 Video Viewport (Full height, docked strictly left)
         // -------------------------------------------------------------
-        final int portraitVideoHeight =
-                (getResources().getDisplayMetrics().widthPixels * 9) / 16;
-        final int portraitViewportHeight = Math.max(
-                portraitVideoHeight,
-                getResources().getDisplayMetrics().heightPixels - dp(300));
+        // Portrait mirroring keeps a real 9:16 viewport (phone-shaped), centered
+        // horizontally. Reserve room below for compact remote controls.
+        final int portraitAvailableHeight = Math.max(
+                dp(240), getResources().getDisplayMetrics().heightPixels - dp(350));
+        final int portraitVideoWidth = Math.min(
+                getResources().getDisplayMetrics().widthPixels,
+                (portraitAvailableHeight * 9) / 16);
+        final int portraitVideoHeight = (portraitVideoWidth * 16) / 9;
+        final int portraitViewportHeight = portraitVideoHeight;
         FrameLayout videoContainer = new FrameLayout(this) {
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 int totalH = MeasureSpec.getSize(heightMeasureSpec);
                 int totalW = MeasureSpec.getSize(widthMeasureSpec);
                 if (portrait) {
-                    // The portrait viewport uses the available vertical space. The actual
-                    // video surface remains 16:9 and is centered, leaving black letterbox bars.
+                    // Full-width black viewport; the 9:16 video itself is centered
+                    // at its fixed aspect ratio, leaving black bars on both sides.
                     super.onMeasure(MeasureSpec.makeMeasureSpec(totalW, MeasureSpec.EXACTLY),
                             MeasureSpec.makeMeasureSpec(portraitViewportHeight, MeasureSpec.EXACTLY));
                 } else {
@@ -170,12 +174,12 @@ public class MirrorActivity extends Activity implements SurfaceHolder.Callback {
         frameView.setVisibility(View.GONE);
 
         if (portrait) {
-            // Keep both rendering paths and touch coordinates inside the same true 16:9 area.
+            // Both rendering paths use the same fixed 9:16 viewport, centered in black.
             FrameLayout.LayoutParams videoLp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, portraitVideoHeight, Gravity.CENTER);
+                    portraitVideoWidth, portraitVideoHeight, Gravity.CENTER);
             videoContainer.addView(surfaceView, videoLp);
             videoContainer.addView(frameView, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, portraitVideoHeight, Gravity.CENTER));
+                    portraitVideoWidth, portraitVideoHeight, Gravity.CENTER));
         } else {
             videoContainer.addView(surfaceView, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
