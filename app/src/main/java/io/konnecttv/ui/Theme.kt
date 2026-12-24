@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusGroup
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -285,6 +291,12 @@ fun BoxScope.SheetOverlay(host: SheetHost) {
     if (current != null) last = current
     val visible = current != null
     val onDismiss = { current?.onDismiss?.invoke(); Unit }
+    // Move D-pad focus into the modal sheet and prevent directional focus search
+    // from escaping to the screen behind it. focusRestorer returns focus on close.
+    val sheetFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(current) {
+        if (current != null) sheetFocusRequester.requestFocus()
+    }
     if (visible) BackHandler(onBack = onDismiss)
     AnimatedVisibility(visible, enter = fadeIn(), exit = fadeOut()) {
         Box(
@@ -306,6 +318,10 @@ fun BoxScope.SheetOverlay(host: SheetHost) {
         val closeAt = with(LocalDensity.current) { 110.dp.toPx() }
         Column(
             Modifier
+                .focusRequester(sheetFocusRequester)
+                .focusProperties { exit = { FocusRequester.Cancel } }
+                .focusGroup()
+                .focusRestorer()
                 .offset { IntOffset(0, drag.value.roundToInt()) }
                 .draggable(
                     rememberDraggableState { delta -> scope.launch { drag.snapTo((drag.value + delta).coerceAtLeast(0f)) } },
